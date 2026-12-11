@@ -5,6 +5,7 @@
 .vscode/ipch/
 .github/modernize/
 build/
+doc/
 tools/__pycache__/
 tools/preview.gif
 tools/preview.png
