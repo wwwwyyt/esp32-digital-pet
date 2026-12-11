@@ -6,6 +6,7 @@
 .github/modernize/
 build/
 doc/
+开发计划草稿.md
 tools/__pycache__/
 tools/preview.gif
 tools/preview.png
