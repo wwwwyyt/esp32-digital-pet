@@ -2,15 +2,19 @@
 
 #include <algorithm>
 
+#include "console/serial_console.h"
 #include "entity/fish.h"
 #include "entity/stage.h"
 #include "gfx/images/fish.h"
 #include "gfx/images/shrimp.h"
 #include "hal/esp32_pin.h"
-#include "hud/hud.h"
 #include "hal/time.h"
+#include "hud/hud.h"
+#include "input/buttons.h"
 #include "led.h"
+#include "net/wifi_manager.h"
 #include "screen/tft_screen.h"
+#include "ui/ui.h"
 
 namespace
 {
@@ -18,33 +22,131 @@ namespace
     hal::Esp32OutputPin led_pin{led::pin};
     led::Led status_led{led_pin, led::ActiveLevel::low};
     led::Blinker status_blink{status_led, 500};
+
     entity::Stage stage;
-    entity::Fish fish;
     hud::Hud &overlay = hud::instance();
+
+    input::Buttons buttons;
+    net::WifiManager wifi;
+    entity::Fish pets[2];
+    std::uint8_t active_pet = 0;
+
+    ui::Ui ui_app;
+
+    class PetHost final : public ui::Host
+    {
+    public:
+        std::uint8_t pet_count() const override { return 2; }
+
+        const char *pet_name(std::uint8_t index) const override
+        {
+            return index == 1 ? "虾" : "鱼";
+        }
+
+        void select_pet(std::uint8_t index) override
+        {
+            if (index >= 2)
+                return;
+            active_pet = index;
+            stage.activate(&pets[index]);
+            overlay.set_text("空闲");
+        }
+
+        void scan_networks() override { wifi.request_scan(); }
+
+        ui::Result connect_network(std::uint8_t index) override
+        {
+            switch (wifi.connect(index))
+            {
+            case net::Connect::started:
+                return ui::Result::started;
+            case net::Connect::need_password:
+                return ui::Result::need_password;
+            default:
+                return ui::Result::failed;
+            }
+        }
+
+        void disconnect_network() override { wifi.disconnect(); }
+
+        bool wifi_scanning() const override { return wifi.scanning(); }
+
+        bool wifi_connected() const override { return wifi.link() == net::Link::online; }
+
+        const char *wifi_status() const override
+        {
+            if (wifi.scanning())
+                return "扫描中";
+            switch (wifi.link())
+            {
+            case net::Link::online:
+                return "已连接";
+            case net::Link::connecting:
+                return "连接中";
+            case net::Link::failed:
+                return "连接失败";
+            default:
+                return "未连接";
+            }
+        }
+
+        const char *wifi_ssid() const override { return wifi.ssid(); }
+        const char *wifi_ip() const override { return wifi.ip(); }
+        std::uint8_t network_count() const override { return wifi.count(); }
+
+        const char *network_name(std::uint8_t index) const override
+        {
+            return wifi.at(index).ssid;
+        }
+
+        bool network_secured(std::uint8_t index) const override
+        {
+            return wifi.at(index).secured;
+        }
+    } pet_host;
+
     constexpr int kBandRows = 16;
+
+    void configure_pet(entity::Fish &pet, const gfx::MonoImage &image,
+                       std::uint16_t color, float scale)
+    {
+        const int width = tft_screen.width();
+        const int height = tft_screen.height();
+
+        pet.set_bounds(width, height);
+        pet.set_image(image);
+        pet.set_color(color);
+        pet.set_background(0x0000);
+        pet.set_scale(scale);
+        pet.set_yaw_range(70.0f, 3.0f);
+        pet.set_curve_yaw(gfx::ease::Curve::sine_in_out);
+        pet.set_center(width / 2, height / 2);
+        pet.set_idle_speed(18.0f, 34.0f);
+        pet.set_idle_leg_ms(1200u, 2600u);
+        pet.set_timer(0, 5000, false);
+    }
 }
 
 void setup()
 {
     Serial.begin(115200);
+    console::begin();
     status_led.begin();
+    buttons.begin();
     tft_screen.init(1);
+
     stage.begin(tft_screen.width(), tft_screen.height());
-    fish.set_bounds(tft_screen.width(), tft_screen.height());
-    fish.set_image(gfx::images::kFish);
-    fish.set_rgb(0x40, 0xE0, 0xFF);
-    fish.set_background(0x0000);
-    fish.set_scale(0.55f);
-    fish.set_yaw_range(70.0f, 3.0f);
-    fish.set_curve_yaw(gfx::ease::Curve::sine_in_out);
-    fish.set_center(tft_screen.width() / 2, tft_screen.height() / 2);
-    fish.set_idle_speed(18.0f, 34.0f);
-    fish.set_idle_leg_ms(1200u, 2600u);
-    fish.set_timer(0, 5000, false);
-    stage.activate(&fish);
+
+    configure_pet(pets[0], gfx::images::kFish, 0x471F, 0.55f);
+    configure_pet(pets[1], gfx::images::kShrimp, 0xFD20, 0.60f);
+    stage.activate(&pets[active_pet]);
+
     overlay.set_position(4, 4);
     overlay.set_color(0xFFFF);
-    overlay.set_text("空闲 100");
+    overlay.set_text("空闲");
+
+    ui_app.begin(pet_host);
+    wifi.begin();
 
     Serial.printf("init complete %dx%d, fish %dx%d shrimp %dx%d\n",
                   tft_screen.width(), tft_screen.height(),
@@ -58,10 +160,31 @@ void loop()
     const std::uint32_t now = hal::now_ms();
     if (now - last < 33)
         return;
+
+    const std::uint32_t dt = std::min<std::uint32_t>(now - last, 100);
     last = now;
-    stage.update(now);
-    stage.draw();
-    overlay.draw(stage.mutable_frame(), stage.width(), stage.height());
+
+    buttons.update(now);
+    console::update(buttons, wifi);
+
+    input::Key key = input::Key::none;
+    while (buttons.pop(key))
+        ui_app.handle(key);
+
+    wifi.update(now);
+
+    if (ui_app.visible())
+    {
+        ui_app.tick(dt);
+        ui_app.draw(stage.mutable_frame(), stage.width(), stage.height());
+    }
+    else
+    {
+        stage.update(now);
+        stage.draw();
+        overlay.draw(stage.mutable_frame(), stage.width(), stage.height());
+    }
+
     const int screen_h = stage.height();
     for (int y = 0; y < screen_h; y += kBandRows)
     {

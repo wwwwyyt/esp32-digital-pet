@@ -21,19 +21,22 @@ cl %INC% /c src\gfx\fonts\font16.cpp   /Fo:build\o_font16.obj     || exit /b 1
 cl %INC% /c src\gfx\images\fish.cpp    /Fo:build\o_img_fish.obj   || exit /b 1
 cl %INC% /c src\hal\random.cpp         /Fo:build\o_random.obj     || exit /b 1
 cl %INC% /c src\hud\hud.cpp            /Fo:build\o_hud.obj        || exit /b 1
+cl %INC% /c src\ui\ui.cpp              /Fo:build\o_ui.obj         || exit /b 1
 
-set CORE=build\o_action.obj build\o_entity_fish.obj build\o_rules.obj build\o_stage.obj build\o_blit.obj build\o_ease.obj build\o_font.obj build\o_sprite.obj build\o_text.obj build\o_transform.obj build\o_font16.obj build\o_img_fish.obj build\o_random.obj build\o_hud.obj
+set CORE=build\o_action.obj build\o_entity_fish.obj build\o_rules.obj build\o_stage.obj build\o_blit.obj build\o_ease.obj build\o_font.obj build\o_sprite.obj build\o_text.obj build\o_transform.obj build\o_font16.obj build\o_img_fish.obj build\o_random.obj build\o_hud.obj build\o_ui.obj
 
 echo [2/3] compiling check tools
 cl %INC% /c tools\rule_check.cpp   /Fo:build\o_rule_check.obj   || exit /b 1
 cl %INC% /c tools\text_check.cpp   /Fo:build\o_text_check.obj   || exit /b 1
 cl %INC% /c tools\action_check.cpp /Fo:build\o_action_check.obj || exit /b 1
+cl %INC% /c tools\ui_check.cpp     /Fo:build\o_ui_check.obj     || exit /b 1
 
 echo [3/3] linking
 link /nologo build\o_rule_check.obj   %CORE% /OUT:build\rule_check.exe   || exit /b 1
 link /nologo build\o_text_check.obj   %CORE% /OUT:build\text_check.exe   || exit /b 1
 link /nologo build\o_action_check.obj %CORE% /OUT:build\action_check.exe || exit /b 1
+link /nologo build\o_ui_check.obj     %CORE% /OUT:build\ui_check.exe     || exit /b 1
 
 echo.
-echo done: build\rule_check.exe  build\text_check.exe  build\action_check.exe
+echo done: build\rule_check.exe  build\text_check.exe  build\action_check.exe  build\ui_check.exe
 endlocal

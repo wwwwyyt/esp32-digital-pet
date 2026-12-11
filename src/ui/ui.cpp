@@ -1,0 +1,462 @@
+#include "ui/ui.h"
+
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+
+#include "gfx/fonts/font16.h"
+#include "gfx/text.h"
+
+namespace ui
+{
+    namespace
+    {
+        constexpr std::uint16_t kBackground = 0x0000;
+        constexpr std::uint16_t kNavBackground = 0x18E3;
+        constexpr std::uint16_t kText = 0xFFFF;
+        constexpr std::uint16_t kMuted = 0x8C71;
+        constexpr std::uint16_t kSelected = 0x05FF;
+        constexpr std::uint16_t kSelectedText = 0x0000;
+        constexpr std::uint16_t kOnline = 0x07E0;
+        constexpr std::uint16_t kNoticeBackground = 0x7800;
+        constexpr std::uint16_t kScrollTrack = 0x4208;
+
+        constexpr int kNavHeight = 16;
+        constexpr int kRowHeight = 16;
+        constexpr int kTextX = 6;
+        constexpr int kBodyGap = 2;
+        constexpr std::uint32_t kNoticeMs = 1800;
+
+        inline int min_int(int a, int b) noexcept { return a < b ? a : b; }
+        inline int max_int(int a, int b) noexcept { return a > b ? a : b; }
+
+        void fill_rect(std::uint16_t *frame, int width, int height,
+                       int x, int y, int w, int h, std::uint16_t color) noexcept
+        {
+            const int x0 = max_int(0, x);
+            const int y0 = max_int(0, y);
+            const int x1 = min_int(width, x + w);
+            const int y1 = min_int(height, y + h);
+            for (int row = y0; row < y1; ++row)
+            {
+                std::uint16_t *pixels = frame + static_cast<std::size_t>(row) * width;
+                for (int col = x0; col < x1; ++col)
+                    pixels[col] = color;
+            }
+        }
+
+        int text_width(const char *text) noexcept
+        {
+            return gfx::measure_text(gfx::fonts::kFont16, text).width;
+        }
+
+        void draw_text(std::uint16_t *frame, int width, int height,
+                       int x, int y, const char *text, std::uint16_t color) noexcept
+        {
+            gfx::TextParams params{};
+            params.color = color;
+            gfx::draw_text(frame, width, height, gfx::fonts::kFont16, text, x, y, params);
+        }
+
+        void draw_right(std::uint16_t *frame, int width, int height,
+                        int right, int y, const char *text, std::uint16_t color) noexcept
+        {
+            draw_text(frame, width, height, right - text_width(text), y, text, color);
+        }
+
+        int utf8_size(const char *text) noexcept
+        {
+            const unsigned char c = static_cast<unsigned char>(*text);
+            if (c < 0x80)
+                return 1;
+            if ((c >> 5) == 0x06)
+                return 2;
+            if ((c >> 4) == 0x0E)
+                return 3;
+            return 4;
+        }
+
+        void draw_fit(std::uint16_t *frame, int width, int height,
+                      int x, int y, int max_width, const char *text,
+                      std::uint16_t color) noexcept
+        {
+            int used = 0;
+            const char *end = text;
+            while (*end != '\0')
+            {
+                int size = utf8_size(end);
+                for (int i = 0; i < size; ++i)
+                {
+                    if (end[i] != '\0')
+                        continue;
+                    size = i;
+                    break;
+                }
+                if (size == 0)
+                    break;
+
+                char glyph[5]{};
+                for (int i = 0; i < size; ++i)
+                    glyph[i] = end[i];
+                const int advance = text_width(glyph);
+                if (used + advance > max_width)
+                    break;
+                used += advance;
+                end += size;
+            }
+
+            if (end == text)
+                return;
+
+            char buffer[40]{};
+            const std::size_t length = static_cast<std::size_t>(end - text);
+            const std::size_t copied = length < sizeof(buffer) - 1 ? length : sizeof(buffer) - 1;
+            std::memcpy(buffer, text, copied);
+            draw_text(frame, width, height, x, y, buffer, color);
+        }
+
+        void draw_center(std::uint16_t *frame, int width, int height,
+                         int y, const char *text, std::uint16_t color) noexcept
+        {
+            draw_text(frame, width, height, (width - text_width(text)) / 2, y, text, color);
+        }
+    }
+
+    void Ui::begin(Host &host) noexcept
+    {
+        host_ = &host;
+        screen_ = Screen::hidden;
+        item_ = 0;
+        notice_ = Notice::none;
+        notice_ms_ = 0;
+    }
+
+    void Ui::handle(input::Key key) noexcept
+    {
+        if (host_ == nullptr || key == input::Key::none)
+            return;
+
+        if (screen_ == Screen::hidden)
+        {
+            if (key == input::Key::confirm || key == input::Key::right)
+                open(Screen::menu);
+            return;
+        }
+
+        notice_ = Notice::none;
+
+        switch (key)
+        {
+        case input::Key::up:
+            move(-1);
+            break;
+        case input::Key::down:
+            move(1);
+            break;
+        case input::Key::left:
+            back();
+            break;
+        case input::Key::right:
+        case input::Key::confirm:
+            activate();
+            break;
+        default:
+            break;
+        }
+    }
+
+    void Ui::tick(std::uint32_t dt_ms) noexcept
+    {
+        clamp_item();
+        if (notice_ == Notice::none)
+            return;
+
+        notice_ms_ += dt_ms;
+        if (notice_ms_ >= kNoticeMs)
+        {
+            notice_ = Notice::none;
+            notice_ms_ = 0;
+        }
+    }
+
+    void Ui::draw(std::uint16_t *frame, int width, int height) const noexcept
+    {
+        if (frame == nullptr || width <= 0 || height <= 0 || host_ == nullptr)
+            return;
+        if (screen_ == Screen::hidden)
+            return;
+
+        fill_rect(frame, width, height, 0, 0, width, height, kBackground);
+        fill_rect(frame, width, height, 0, 0, width, kNavHeight, kNavBackground);
+        draw_text(frame, width, height, kTextX, 0, title(), kText);
+
+        if (screen_ == Screen::network || screen_ == Screen::networks)
+        {
+            draw_right(frame, width, height, width - kTextX, 0,
+                       host_->wifi_status(), host_->wifi_connected() ? kOnline : kMuted);
+        }
+
+        int top = body_top(height);
+        if (screen_ == Screen::network)
+        {
+            char line[48]{};
+            std::snprintf(line, sizeof(line), "状态 %s", host_->wifi_status());
+            draw_text(frame, width, height, kTextX, kNavHeight + 4, line, kText);
+
+            const char *second = host_->wifi_connected() ? host_->wifi_ssid() : host_->wifi_ip();
+            if (second != nullptr && second[0] != '\0')
+                draw_fit(frame, width, height, kTextX, kNavHeight + 20, width - kTextX * 2,
+                         second, kMuted);
+
+            fill_rect(frame, width, height, kTextX, top - 4, width - kTextX, 1, kNavBackground);
+        }
+
+        const std::uint8_t count = item_count();
+        const int rows = visible_rows(height);
+        if (count == 0)
+        {
+            const char *message = host_->wifi_scanning() ? "扫描中" : "无网络";
+            if (screen_ == Screen::networks)
+                draw_center(frame, width, height, top + 8, message, kMuted);
+        }
+        else if (rows > 0)
+        {
+            const int start = item_ >= rows ? item_ - rows + 1 : 0;
+            for (int row = 0; row < rows; ++row)
+            {
+                const std::uint8_t index = static_cast<std::uint8_t>(start + row);
+                if (index >= count)
+                    break;
+
+                const int y = top + row * kRowHeight;
+                const bool chosen = index == item_;
+                if (chosen)
+                    fill_rect(frame, width, height, 0, y, width, kRowHeight, kSelected);
+
+                draw_fit(frame, width, height, kTextX, y, width - kTextX * 2 - 8,
+                         item_label(index), chosen ? kSelectedText : kText);
+
+                if (screen_ == Screen::networks && host_->network_secured(index))
+                    draw_text(frame, width, height, width - 12, y, "*",
+                              chosen ? kSelectedText : kMuted);
+            }
+
+            if (count > static_cast<std::uint8_t>(rows))
+            {
+                const int track = rows * kRowHeight;
+                const int thumb = max_int(8, track * rows / count);
+                const int travel = track - thumb;
+                const int offset = count > 1 ? travel * item_ / (count - 1) : 0;
+                fill_rect(frame, width, height, width - 2, top, 2, track, kScrollTrack);
+                fill_rect(frame, width, height, width - 2, top + offset, 2, thumb, kSelected);
+            }
+        }
+
+        if (notice_ != Notice::none)
+        {
+            fill_rect(frame, width, height, 0, height - kRowHeight, width, kRowHeight,
+                      kNoticeBackground);
+            draw_text(frame, width, height, kTextX, height - kRowHeight, notice_text(), kText);
+        }
+    }
+
+    void Ui::open(Screen screen) noexcept
+    {
+        screen_ = screen;
+        item_ = 0;
+        notice_ = Notice::none;
+        notice_ms_ = 0;
+        clamp_item();
+    }
+
+    void Ui::back() noexcept
+    {
+        switch (screen_)
+        {
+        case Screen::menu:
+            screen_ = Screen::hidden;
+            break;
+        case Screen::pets:
+        case Screen::network:
+            open(Screen::menu);
+            break;
+        case Screen::networks:
+            open(Screen::network);
+            break;
+        default:
+            break;
+        }
+    }
+
+    void Ui::activate() noexcept
+    {
+        if (host_ == nullptr)
+            return;
+
+        if (screen_ == Screen::menu)
+        {
+            open(item_ == 0 ? Screen::pets : Screen::network);
+            return;
+        }
+
+        if (screen_ == Screen::pets)
+        {
+            host_->select_pet(item_);
+            screen_ = Screen::hidden;
+            notice_ = Notice::none;
+            return;
+        }
+
+        if (screen_ == Screen::network)
+        {
+            if (item_ == 0)
+            {
+                host_->scan_networks();
+                open(Screen::networks);
+            }
+            else if (item_ == 1)
+            {
+                host_->disconnect_network();
+            }
+            else
+            {
+                notice_ = Notice::provision;
+                notice_ms_ = 0;
+            }
+            return;
+        }
+
+        if (screen_ == Screen::networks && item_count() > 0)
+        {
+            const Result result = host_->connect_network(item_);
+            if (result == Result::need_password)
+            {
+                notice_ = Notice::need_password;
+                notice_ms_ = 0;
+            }
+            else if (result == Result::failed)
+            {
+                notice_ = Notice::connect_failed;
+                notice_ms_ = 0;
+            }
+            else
+            {
+                open(Screen::network);
+            }
+        }
+    }
+
+    void Ui::move(int delta) noexcept
+    {
+        const std::uint8_t count = item_count();
+        if (count == 0)
+            return;
+
+        int next = static_cast<int>(item_) + delta;
+        if (next < 0)
+            next = static_cast<int>(count) - 1;
+        else if (next >= static_cast<int>(count))
+            next = 0;
+        item_ = static_cast<std::uint8_t>(next);
+    }
+
+    void Ui::clamp_item() noexcept
+    {
+        const std::uint8_t count = item_count();
+        if (count == 0)
+        {
+            item_ = 0;
+            return;
+        }
+        if (item_ >= count)
+            item_ = static_cast<std::uint8_t>(count - 1);
+    }
+
+    std::uint8_t Ui::item_count() const noexcept
+    {
+        if (host_ == nullptr)
+            return 0;
+
+        switch (screen_)
+        {
+        case Screen::menu:
+            return 2;
+        case Screen::pets:
+            return host_->pet_count();
+        case Screen::network:
+            return 3;
+        case Screen::networks:
+            return host_->network_count();
+        default:
+            return 0;
+        }
+    }
+
+    const char *Ui::item_label(std::uint8_t index) const noexcept
+    {
+        if (host_ == nullptr)
+            return "";
+
+        switch (screen_)
+        {
+        case Screen::menu:
+            return index == 0 ? "宠物" : "网络";
+        case Screen::pets:
+            return host_->pet_name(index);
+        case Screen::network:
+            if (index == 0)
+                return "扫描网络";
+            if (index == 1)
+                return "断开连接";
+            return "串口配网";
+        case Screen::networks:
+            return host_->network_name(index);
+        default:
+            return "";
+        }
+    }
+
+    const char *Ui::title() const noexcept
+    {
+        switch (screen_)
+        {
+        case Screen::menu:
+            return "菜单";
+        case Screen::pets:
+            return "宠物";
+        case Screen::network:
+        case Screen::networks:
+            return "网络";
+        default:
+            return "";
+        }
+    }
+
+    const char *Ui::notice_text() const noexcept
+    {
+        switch (notice_)
+        {
+        case Notice::need_password:
+            return "需要密码";
+        case Notice::connect_failed:
+            return "连接失败";
+        case Notice::scan_failed:
+            return "扫描失败";
+        case Notice::provision:
+            return "串口配置";
+        default:
+            return "";
+        }
+    }
+
+    int Ui::body_top(int height) const noexcept
+    {
+        (void)height;
+        return screen_ == Screen::network ? 58 : kNavHeight + kBodyGap;
+    }
+
+    int Ui::visible_rows(int height) const noexcept
+    {
+        return (height - body_top(height)) / kRowHeight;
+    }
+}
