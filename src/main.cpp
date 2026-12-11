@@ -12,6 +12,7 @@
 #include "hud/hud.h"
 #include "input/buttons.h"
 #include "led.h"
+#include "net/provisioner.h"
 #include "net/wifi_manager.h"
 #include "screen/tft_screen.h"
 #include "ui/ui.h"
@@ -28,6 +29,7 @@ namespace
 
     input::Buttons buttons;
     net::WifiManager wifi;
+    net::Provisioner provisioner;
     entity::Fish pets[2];
     std::uint8_t active_pet = 0;
 
@@ -103,6 +105,18 @@ namespace
         {
             return wifi.at(index).secured;
         }
+
+        bool provision_active() const override { return provisioner.active(); }
+        bool provision_connected() const override
+        {
+            return provisioner.state() == net::Provisioner::State::connected;
+        }
+        const char *provision_state() const override { return provisioner.state_text(); }
+        const char *provision_qr() const override { return provisioner.qr_text(); }
+        const char *provision_url() const override { return provisioner.url(); }
+        const char *provision_ip() const override { return provisioner.station_ip(); }
+        void start_provisioning() override { provisioner.begin(wifi); }
+        void stop_provisioning() override { provisioner.stop(); }
     } pet_host;
 
     constexpr int kBandRows = 16;
@@ -147,6 +161,7 @@ void setup()
 
     ui_app.begin(pet_host);
     wifi.begin();
+    provisioner.begin(wifi);
 
     Serial.printf("init complete %dx%d, fish %dx%d shrimp %dx%d\n",
                   tft_screen.width(), tft_screen.height(),
@@ -172,6 +187,7 @@ void loop()
         ui_app.handle(key);
 
     wifi.update(now);
+    provisioner.update(now);
 
     if (ui_app.visible())
     {

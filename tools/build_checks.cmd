@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0.."
 if not exist build mkdir build
 
-set INC=/nologo /utf-8 /std:c++17 /O2 /EHsc /I"src"
+set INC=/nologo /utf-8 /std:c++17 /O2 /EHsc /I"src" /I".pio\libdeps\esp32c3\QRCode\src"
 
 echo [1/3] compiling shared objects
 cl %INC% /c src\entity\action.cpp      /Fo:build\o_action.obj     || exit /b 1
@@ -22,8 +22,9 @@ cl %INC% /c src\gfx\images\fish.cpp    /Fo:build\o_img_fish.obj   || exit /b 1
 cl %INC% /c src\hal\random.cpp         /Fo:build\o_random.obj     || exit /b 1
 cl %INC% /c src\hud\hud.cpp            /Fo:build\o_hud.obj        || exit /b 1
 cl %INC% /c src\ui\ui.cpp              /Fo:build\o_ui.obj         || exit /b 1
+cl %INC% /c tools\qrcode_host.cpp      /Fo:build\o_qrcode_host.obj || exit /b 1
 
-set CORE=build\o_action.obj build\o_entity_fish.obj build\o_rules.obj build\o_stage.obj build\o_blit.obj build\o_ease.obj build\o_font.obj build\o_sprite.obj build\o_text.obj build\o_transform.obj build\o_font16.obj build\o_img_fish.obj build\o_random.obj build\o_hud.obj build\o_ui.obj
+set CORE=build\o_action.obj build\o_entity_fish.obj build\o_rules.obj build\o_stage.obj build\o_blit.obj build\o_ease.obj build\o_font.obj build\o_sprite.obj build\o_text.obj build\o_transform.obj build\o_font16.obj build\o_img_fish.obj build\o_random.obj build\o_hud.obj build\o_ui.obj build\o_qrcode_host.obj
 
 echo [2/3] compiling check tools
 cl %INC% /c tools\rule_check.cpp   /Fo:build\o_rule_check.obj   || exit /b 1

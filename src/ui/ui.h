@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "input/key.h"
+#include "qrcode.h"
 
 namespace ui
 {
@@ -32,6 +33,15 @@ namespace ui
         virtual std::uint8_t network_count() const = 0;
         virtual const char *network_name(std::uint8_t index) const = 0;
         virtual bool network_secured(std::uint8_t index) const = 0;
+
+        virtual bool provision_active() const = 0;
+        virtual bool provision_connected() const = 0;
+        virtual const char *provision_state() const = 0;
+        virtual const char *provision_qr() const = 0;
+        virtual const char *provision_url() const = 0;
+        virtual const char *provision_ip() const = 0;
+        virtual void start_provisioning() = 0;
+        virtual void stop_provisioning() = 0;
     };
 
     class Ui
@@ -40,7 +50,7 @@ namespace ui
         void begin(Host &host) noexcept;
         void handle(input::Key key) noexcept;
         void tick(std::uint32_t dt_ms) noexcept;
-        void draw(std::uint16_t *frame, int width, int height) const noexcept;
+        void draw(std::uint16_t *frame, int width, int height) noexcept;
 
         [[nodiscard]] bool visible() const noexcept { return screen_ != Screen::hidden; }
 
@@ -48,6 +58,7 @@ namespace ui
         enum class Screen : std::uint8_t
         {
             hidden,
+            setup,
             menu,
             pets,
             network,
@@ -69,6 +80,10 @@ namespace ui
         void move(int delta) noexcept;
         void clamp_item() noexcept;
 
+        void draw_setup(std::uint16_t *frame, int width, int height) noexcept;
+        void ensure_qr(const char *text) noexcept;
+        void draw_qr(std::uint16_t *frame, int width, int height) noexcept;
+
         [[nodiscard]] std::uint8_t item_count() const noexcept;
         [[nodiscard]] const char *item_label(std::uint8_t index) const noexcept;
         [[nodiscard]] const char *title() const noexcept;
@@ -77,9 +92,12 @@ namespace ui
         [[nodiscard]] int visible_rows(int height) const noexcept;
 
         Host *host_ = nullptr;
-        Screen screen_ = Screen::hidden;
+        Screen screen_ = Screen::setup;
         std::uint8_t item_ = 0;
         Notice notice_ = Notice::none;
         std::uint32_t notice_ms_ = 0;
+        QRCode qr_{};
+        std::uint8_t qr_data_[256]{};
+        char qr_cache_[96]{};
     };
 }

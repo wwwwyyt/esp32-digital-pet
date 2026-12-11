@@ -52,6 +52,7 @@ namespace
             ++disconnects;
             connected = false;
             std::snprintf(status, sizeof(status), "未连接");
+            std::snprintf(ip, sizeof(ip), "0.0.0.0");
         }
 
         bool wifi_scanning() const override { return scanning; }
@@ -70,13 +71,29 @@ namespace
 
         bool network_secured(std::uint8_t index) const override { return index != 2; }
 
+        bool provision_active() const override { return provisioning; }
+        bool provision_connected() const override { return provision_done; }
+        const char *provision_state() const override { return provision_done ? "配网成功" : "等待手机"; }
+        const char *provision_qr() const override { return "WIFI:T:WPA;S:Pet-TEST;P:abcdefgh;;"; }
+        const char *provision_url() const override { return "192.168.4.1"; }
+        const char *provision_ip() const override { return provision_done ? "192.168.1.5" : "0.0.0.0"; }
+        void start_provisioning() override
+        {
+            ++provisioning_starts;
+            provisioning = true;
+        }
+        void stop_provisioning() override { provisioning = false; }
+
         int selected = -1;
         int scans = 0;
         int connects = -1;
         int disconnects = 0;
+        int provisioning_starts = 0;
         bool scanning = false;
         bool connected = false;
         bool need_password = false;
+        bool provisioning = true;
+        bool provision_done = false;
         std::uint8_t networks = 3;
         char status[16]{"未连接"};
         char ip[16]{"0.0.0.0"};
@@ -112,6 +129,16 @@ namespace
                 ++count;
         return count;
     }
+
+    void capture(ui::Ui &screen, const char *out, const char *name,
+                 std::vector<std::uint16_t> &frame)
+    {
+        screen.draw(frame.data(), 160, 128);
+        expect(lit(frame) > 100, name);
+        char path[512];
+        std::snprintf(path, sizeof(path), "%s/%s.ppm", out, name);
+        write_ppm(path, frame, 160, 128);
+    }
 }
 
 int main(int argc, char **argv)
@@ -122,17 +149,17 @@ int main(int argc, char **argv)
     ui::Ui screen;
     screen.begin(host);
 
-    expect(!screen.visible(), "初始隐藏");
+    expect(screen.visible(), "默认进入设置界面");
+
+    std::vector<std::uint16_t> frame(160 * 128);
+    capture(screen, out, "ui_setup", frame);
+
+    screen.handle(input::Key::left);
+    expect(!screen.visible(), "左键离开设置界面");
 
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "确认键打开菜单");
-
-    std::vector<std::uint16_t> frame(160 * 128);
-    screen.draw(frame.data(), 160, 128);
-    expect(lit(frame) > 100, "菜单应有内容");
-    char path[512];
-    std::snprintf(path, sizeof(path), "%s/ui_menu.ppm", out);
-    write_ppm(path, frame, 160, 128);
+    capture(screen, out, "ui_menu", frame);
 
     screen.handle(input::Key::confirm);
     screen.handle(input::Key::down);
@@ -144,20 +171,15 @@ int main(int argc, char **argv)
     screen.handle(input::Key::up);
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "网络页面可见");
+    capture(screen, out, "ui_network", frame);
 
-    screen.draw(frame.data(), 160, 128);
-    expect(lit(frame) > 100, "网络页面应有内容");
-    std::snprintf(path, sizeof(path), "%s/ui_network.ppm", out);
-    write_ppm(path, frame, 160, 128);
-
+    screen.handle(input::Key::down);
     screen.handle(input::Key::confirm);
     expect(host.scans == 1, "确认扫描应调用一次");
     expect(screen.visible(), "扫描列表页可见");
 
     host.scanning = false;
-    screen.draw(frame.data(), 160, 128);
-    std::snprintf(path, sizeof(path), "%s/ui_list.ppm", out);
-    write_ppm(path, frame, 160, 128);
+    capture(screen, out, "ui_list", frame);
 
     screen.handle(input::Key::down);
     screen.handle(input::Key::confirm);
@@ -167,6 +189,7 @@ int main(int argc, char **argv)
     expect(host.disconnects == 0, "返回不应断开连接");
     screen.handle(input::Key::down);
     screen.handle(input::Key::confirm);
+    screen.handle(input::Key::down);
     screen.handle(input::Key::down);
     screen.handle(input::Key::confirm);
     expect(host.disconnects == 1, "断开连接项应生效");
@@ -190,8 +213,11 @@ int main(int argc, char **argv)
     screen.handle(input::Key::up);
     screen.handle(input::Key::confirm);
     screen.handle(input::Key::confirm);
+    expect(host.provisioning_starts == 1, "手机配网项应启动热点");
+    expect(screen.visible(), "手机配网进入设置界面");
+
     screen.handle(input::Key::left);
-    expect(screen.visible(), "网络页返回菜单仍可见");
+    expect(!screen.visible(), "设置界面可返回宠物");
 
     std::printf("界面状态与导航检查完成\n");
     std::printf("%s\n", fails == 0 ? "全部通过" : "存在失败");

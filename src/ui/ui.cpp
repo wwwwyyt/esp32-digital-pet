@@ -125,10 +125,12 @@ namespace ui
     void Ui::begin(Host &host) noexcept
     {
         host_ = &host;
-        screen_ = Screen::hidden;
+        screen_ = Screen::setup;
         item_ = 0;
         notice_ = Notice::none;
         notice_ms_ = 0;
+        qr_cache_[0] = '\0';
+        qr_.size = 0;
     }
 
     void Ui::handle(input::Key key) noexcept
@@ -139,6 +141,15 @@ namespace ui
         if (screen_ == Screen::hidden)
         {
             if (key == input::Key::confirm || key == input::Key::right)
+                open(Screen::menu);
+            return;
+        }
+
+        if (screen_ == Screen::setup)
+        {
+            if (key == input::Key::left)
+                screen_ = Screen::hidden;
+            else if (key == input::Key::confirm || key == input::Key::right)
                 open(Screen::menu);
             return;
         }
@@ -179,7 +190,7 @@ namespace ui
         }
     }
 
-    void Ui::draw(std::uint16_t *frame, int width, int height) const noexcept
+    void Ui::draw(std::uint16_t *frame, int width, int height) noexcept
     {
         if (frame == nullptr || width <= 0 || height <= 0 || host_ == nullptr)
             return;
@@ -189,6 +200,14 @@ namespace ui
         fill_rect(frame, width, height, 0, 0, width, height, kBackground);
         fill_rect(frame, width, height, 0, 0, width, kNavHeight, kNavBackground);
         draw_text(frame, width, height, kTextX, 0, title(), kText);
+
+        if (screen_ == Screen::setup)
+        {
+            draw_right(frame, width, height, width - kTextX, 0,
+                       host_->provision_state(), host_->provision_connected() ? kOnline : kMuted);
+            draw_setup(frame, width, height);
+            return;
+        }
 
         if (screen_ == Screen::network || screen_ == Screen::networks)
         {
@@ -280,6 +299,9 @@ namespace ui
         case Screen::network:
             open(Screen::menu);
             break;
+        case Screen::setup:
+            screen_ = Screen::hidden;
+            break;
         case Screen::networks:
             open(Screen::network);
             break;
@@ -299,6 +321,12 @@ namespace ui
             return;
         }
 
+        if (screen_ == Screen::setup)
+        {
+            open(Screen::menu);
+            return;
+        }
+
         if (screen_ == Screen::pets)
         {
             host_->select_pet(item_);
@@ -311,10 +339,15 @@ namespace ui
         {
             if (item_ == 0)
             {
+                host_->start_provisioning();
+                open(Screen::setup);
+            }
+            else if (item_ == 1)
+            {
                 host_->scan_networks();
                 open(Screen::networks);
             }
-            else if (item_ == 1)
+            else if (item_ == 2)
             {
                 host_->disconnect_network();
             }
@@ -384,7 +417,7 @@ namespace ui
         case Screen::pets:
             return host_->pet_count();
         case Screen::network:
-            return 3;
+            return 4;
         case Screen::networks:
             return host_->network_count();
         default:
@@ -405,8 +438,10 @@ namespace ui
             return host_->pet_name(index);
         case Screen::network:
             if (index == 0)
-                return "扫描网络";
+                return "手机配网";
             if (index == 1)
+                return "扫描网络";
+            if (index == 2)
                 return "断开连接";
             return "串口配网";
         case Screen::networks:
@@ -420,6 +455,8 @@ namespace ui
     {
         switch (screen_)
         {
+        case Screen::setup:
+            return "配网";
         case Screen::menu:
             return "菜单";
         case Screen::pets:
@@ -458,5 +495,89 @@ namespace ui
     int Ui::visible_rows(int height) const noexcept
     {
         return (height - body_top(height)) / kRowHeight;
+    }
+
+    void Ui::draw_setup(std::uint16_t *frame, int width, int height) noexcept
+    {
+        if (host_->provision_active() && !host_->provision_connected())
+        {
+            ensure_qr(host_->provision_qr());
+            if (qr_.size > 0)
+                draw_qr(frame, width, height);
+            else
+                draw_center(frame, width, height, 42, host_->provision_state(), kText);
+
+            const char *url = host_->provision_url();
+            if (url != nullptr && url[0] != '\0')
+                draw_center(frame, width, height, height - kRowHeight, url, kText);
+            return;
+        }
+
+        draw_center(frame, width, height, 38, host_->provision_state(), kText);
+
+        const char *ip = host_->provision_ip();
+        if (ip != nullptr && ip[0] != '\0' && std::strcmp(ip, "0.0.0.0") != 0)
+            draw_center(frame, width, height, 60, ip, kMuted);
+
+        if (!host_->provision_connected())
+            draw_center(frame, width, height, 94, "重新进入配网", kMuted);
+    }
+
+    void Ui::ensure_qr(const char *text) noexcept
+    {
+        if (text == nullptr)
+        {
+            qr_cache_[0] = '\0';
+            qr_.size = 0;
+            return;
+        }
+
+        if (std::strncmp(qr_cache_, text, sizeof(qr_cache_) - 1) == 0)
+            return;
+
+        std::strncpy(qr_cache_, text, sizeof(qr_cache_) - 1);
+        qr_cache_[sizeof(qr_cache_) - 1] = '\0';
+
+        if (std::strlen(text) > 53)
+        {
+            qr_.size = 0;
+            return;
+        }
+
+        if (qrcode_initText(&qr_, qr_data_, 3, ECC_LOW, text) != 0)
+            qr_.size = 0;
+    }
+
+    void Ui::draw_qr(std::uint16_t *frame, int width, int height) noexcept
+    {
+        const int modules = qr_.size;
+        if (modules <= 0)
+            return;
+
+        int scale = 3;
+        while (scale > 1 && modules * scale + 6 > width)
+            --scale;
+
+        const int size = modules * scale;
+        const int total = size + 6;
+        const int x = (width - total) / 2;
+        int y = kNavHeight + 1;
+        if (y + total > height - kRowHeight)
+            y = height - kRowHeight - total;
+        if (y < kNavHeight)
+            y = kNavHeight;
+
+        fill_rect(frame, width, height, x, y, total, total, 0xFFFF);
+        for (int my = 0; my < modules; ++my)
+        {
+            for (int mx = 0; mx < modules; ++mx)
+            {
+                if (!qrcode_getModule(&qr_, static_cast<std::uint8_t>(mx),
+                                      static_cast<std::uint8_t>(my)))
+                    continue;
+                fill_rect(frame, width, height, x + 3 + mx * scale, y + 3 + my * scale,
+                          scale, scale, 0x0000);
+            }
+        }
     }
 }
