@@ -1,0 +1,16 @@
+#pragma once
+
+#include <cstdint>
+
+namespace screen
+{
+    class TftScreen
+    {
+    public:
+        void init(std::uint8_t rotation = 1) noexcept;
+        [[nodiscard]] std::int16_t width() const noexcept;
+        [[nodiscard]] std::int16_t height() const noexcept;
+        void push_band(std::int16_t y, std::int16_t h,
+                       const std::uint16_t *rgb565) noexcept;
+    };
+}
