@@ -190,6 +190,66 @@ namespace ui
         }
     }
 
+    Snapshot Ui::snapshot() const noexcept
+    {
+        Snapshot out{};
+        if (host_ == nullptr)
+            return out;
+
+        out.visible = screen_ != Screen::hidden;
+        out.notice = notice_text();
+
+        if (screen_ == Screen::hidden)
+        {
+            out.screen = "pet";
+            out.title = "宠物";
+            return out;
+        }
+
+        out.title = title();
+
+        if (screen_ == Screen::setup)
+        {
+            out.screen = "setup";
+            out.status = host_->provision_state();
+            return out;
+        }
+
+        switch (screen_)
+        {
+        case Screen::menu:
+            out.screen = "menu";
+            break;
+        case Screen::pets:
+            out.screen = "pets";
+            break;
+        case Screen::network:
+            out.screen = "network";
+            out.status = host_->wifi_status();
+            break;
+        case Screen::networks:
+            out.screen = "networks";
+            out.status = host_->wifi_status();
+            break;
+        default:
+            break;
+        }
+
+        std::uint8_t count = item_count();
+        if (count > Snapshot::kMaxItems)
+            count = Snapshot::kMaxItems;
+        out.count = count;
+
+        for (std::uint8_t i = 0; i < count; ++i)
+        {
+            out.items[i] = item_label(i);
+            out.secured[i] = screen_ == Screen::networks && host_->network_secured(i);
+        }
+
+        out.selected = count > 0 && item_ < count ? item_ : 0;
+        return out;
+    }
+
     void Ui::draw(std::uint16_t *frame, int width, int height) noexcept
     {
         if (frame == nullptr || width <= 0 || height <= 0 || host_ == nullptr)
@@ -519,7 +579,9 @@ namespace ui
         if (ip != nullptr && ip[0] != '\0' && std::strcmp(ip, "0.0.0.0") != 0)
             draw_center(frame, width, height, 60, ip, kMuted);
 
-        if (!host_->provision_connected())
+        if (host_->provision_connected())
+            draw_center(frame, width, height, 80, "pet.local/panel", kMuted);
+        else
             draw_center(frame, width, height, 94, "重新进入配网", kMuted);
     }
 

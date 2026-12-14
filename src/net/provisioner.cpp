@@ -1,12 +1,14 @@
 #include "net/provisioner.h"
 
 #include <Arduino.h>
+#include <ESPmDNS.h>
 #include <WiFi.h>
 #include <esp_random.h>
 
 #include <cstdio>
 #include <cstring>
 
+#include "net/panel_page.h"
 #include "net/provision_page.h"
 #include "net/wifi_manager.h"
 
@@ -28,6 +30,55 @@ namespace net
             }
             std::strncpy(dst, src, static_cast<std::size_t>(size) - 1);
             dst[size - 1] = '\0';
+        }
+
+
+        void append_json_string(String &out, const char *text) noexcept
+        {
+            out += static_cast<char>(34);
+            if (text != nullptr)
+            {
+                for (const char *p = text; *p != 0; ++p)
+                {
+                    const unsigned char c = static_cast<unsigned char>(*p);
+                    if (c == 34)
+                    {
+                        out += static_cast<char>(92);
+                        out += static_cast<char>(34);
+                    }
+                    else if (c == 92)
+                    {
+                        out += static_cast<char>(92);
+                        out += static_cast<char>(92);
+                    }
+                    else if (c == 10)
+                    {
+                        out += static_cast<char>(92);
+                        out += 'n';
+                    }
+                    else if (c == 13)
+                    {
+                        out += static_cast<char>(92);
+                        out += 'r';
+                    }
+                    else if (c == 9)
+                    {
+                        out += static_cast<char>(92);
+                        out += 't';
+                    }
+                    else if (c < 32)
+                    {
+                        char escape[8];
+                        std::snprintf(escape, sizeof(escape), "%c%c%04X", 92, 'u', c);
+                        out += escape;
+                    }
+                    else
+                    {
+                        out += static_cast<char>(c);
+                    }
+                }
+            }
+            out += static_cast<char>(34);
         }
 
         String html_escape(const char *text) noexcept
@@ -61,9 +112,10 @@ namespace net
         }
     }
 
-    void Provisioner::begin(WifiManager &wifi) noexcept
+    void Provisioner::begin(WifiManager &wifi, PanelSource &panel) noexcept
     {
         wifi_ = &wifi;
+        panel_ = &panel;
         if (ap_)
             return;
         start_ap();
@@ -71,14 +123,34 @@ namespace net
 
     void Provisioner::update(std::uint32_t now_ms) noexcept
     {
-        if (!ap_)
+        if (!server_started_)
             return;
 
-        dns_.processNextRequest();
+        if (ap_)
+            dns_.processNextRequest();
         server_.handleClient();
         now_ms = millis();
 
-        if (state_ != State::connected && now_ms >= started_ms_ &&
+        if (wifi_ != nullptr)
+        {
+            const bool online = wifi_->link() == Link::online;
+            if (online && !mdns_started_)
+            {
+                if (MDNS.begin("pet"))
+                {
+                    MDNS.addService("http", "tcp", 80);
+                    mdns_started_ = true;
+                    Serial.printf("panel http://pet.local/panel ip=%s", wifi_->ip()); Serial.println();
+                }
+            }
+            else if (!online && mdns_started_)
+            {
+                MDNS.end();
+                mdns_started_ = false;
+            }
+        }
+
+        if (ap_ && state_ != State::connected && now_ms >= started_ms_ &&
             now_ms - started_ms_ > kTimeoutMs)
         {
             state_ = State::timeout;
@@ -97,7 +169,7 @@ namespace net
                 state_ = State::connected;
                 connected_ms_ = now_ms;
             }
-            if (now_ms >= connected_ms_ && now_ms - connected_ms_ > 5000u)
+            if (ap_ && now_ms >= connected_ms_ && now_ms - connected_ms_ > 5000u)
                 stop_ap();
         }
         else if (link == Link::failed)
@@ -163,6 +235,7 @@ namespace net
                       static_cast<unsigned>(address[2]), static_cast<unsigned>(address[3]));
 
         std::snprintf(qr_, sizeof(qr_), "WIFI:T:WPA;S:%s;P:%s;;", ssid_, pass_);
+        Serial.printf("provision ap %s ip %s", ssid_, ip_); Serial.println();
 
         dns_.start(53, "*", address);
 
@@ -172,11 +245,18 @@ namespace net
             server_.on("/save", HTTP_POST, [this]() { handle_save(); });
             server_.on("/status", HTTP_GET, [this]() { handle_status(); });
             server_.on("/scan", HTTP_GET, [this]() { handle_scan(); });
+            server_.on("/panel", HTTP_GET, [this]() { handle_panel(); });
+            server_.on("/api/state", HTTP_GET, [this]() { handle_state(); });
+            server_.on("/api/key", HTTP_POST, [this]() { handle_key(); });
             server_.onNotFound([this]() { handle_not_found(); });
             handlers_ready_ = true;
         }
 
-        server_.begin();
+        if (!server_started_)
+        {
+            server_.begin();
+            server_started_ = true;
+        }
 
         ap_ = true;
         submitted_ = false;
@@ -187,7 +267,6 @@ namespace net
 
     void Provisioner::stop_ap() noexcept
     {
-        server_.stop();
         dns_.stop();
         WiFi.softAPdisconnect(true);
         WiFi.mode(WIFI_STA);
@@ -303,6 +382,7 @@ namespace net
         state_ = State::connecting;
         started_ms_ = millis();
         connected_ms_ = 0;
+        Serial.printf("provision save ssid=%s", ssid.c_str()); Serial.println();
         server_.send(200, "application/json", "{\"ok\":true}");
     }
 
@@ -342,10 +422,101 @@ namespace net
 
     void Provisioner::handle_not_found() noexcept
     {
+        const char *host = ap_ ? ip_ : (wifi_ != nullptr ? wifi_->ip() : ip_);
         String location = F("http://");
-        location += ip_;
+        location += host;
         location += '/';
         server_.sendHeader("Location", location, true);
         server_.send(302, "text/plain", "");
     }
+
+    void Provisioner::handle_panel() noexcept
+    {
+        String page = FPSTR(kPanelPage);
+        server_.send(200, "text/html; charset=utf-8", page);
+    }
+
+    void Provisioner::handle_state() noexcept
+    {
+        if (panel_ == nullptr)
+        {
+            server_.send(503, "application/json", "{\"error\":\"panel unavailable\"}");
+            return;
+        }
+
+        const ui::Snapshot state = panel_->snapshot();
+        String json = F("{\"screen\":");
+        append_json_string(json, state.screen);
+        json += F(",\"title\":");
+        append_json_string(json, state.title);
+        json += F(",\"status\":");
+        append_json_string(json, state.status);
+        json += F(",\"notice\":");
+        append_json_string(json, state.notice);
+
+        char number[4];
+        std::snprintf(number, sizeof(number), "%u", static_cast<unsigned>(state.count));
+        json += F(",\"count\":");
+        json += number;
+        std::snprintf(number, sizeof(number), "%u", static_cast<unsigned>(state.selected));
+        json += F(",\"selected\":");
+        json += number;
+
+        json += F(",\"items\":[");
+        for (std::uint8_t i = 0; i < state.count; ++i)
+        {
+            if (i > 0)
+                json += ',';
+            append_json_string(json, state.items[i]);
+        }
+
+        json += F("],\"secured\":[");
+        for (std::uint8_t i = 0; i < state.count; ++i)
+        {
+            if (i > 0)
+                json += ',';
+            json += state.secured[i] ? F("true") : F("false");
+        }
+
+        json += F("],\"online\":");
+        json += (wifi_ != nullptr && wifi_->link() == Link::online) ? F("true") : F("false");
+        json += F(",\"provisioning\":");
+        json += ap_ ? F("true") : F("false");
+        json += F(",\"ip\":");
+        append_json_string(json, wifi_ != nullptr ? wifi_->ip() : "0.0.0.0");
+        json += '}';
+        server_.send(200, "application/json", json);
+    }
+
+    void Provisioner::handle_key() noexcept
+    {
+        if (!server_.hasArg("k") || panel_ == nullptr)
+        {
+            server_.send(400, "application/json", "{\"ok\":false}");
+            return;
+        }
+
+        const String name = server_.arg("k");
+        input::Key key = input::Key::none;
+        if (name == "up")
+            key = input::Key::up;
+        else if (name == "down")
+            key = input::Key::down;
+        else if (name == "left")
+            key = input::Key::left;
+        else if (name == "right")
+            key = input::Key::right;
+        else if (name == "ok" || name == "confirm")
+            key = input::Key::confirm;
+
+        if (key == input::Key::none)
+        {
+            server_.send(400, "application/json", "{\"ok\":false}");
+            return;
+        }
+
+        panel_->inject(key);
+        server_.send(200, "application/json", "{\"ok\":true}");
+    }
+
 }

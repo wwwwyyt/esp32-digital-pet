@@ -14,6 +14,21 @@ namespace ui
         failed,
     };
 
+    struct Snapshot
+    {
+        static constexpr std::uint8_t kMaxItems = 12;
+
+        bool visible = false;
+        const char *screen = "";
+        const char *title = "";
+        const char *status = "";
+        const char *notice = "";
+        std::uint8_t count = 0;
+        std::uint8_t selected = 0;
+        const char *items[kMaxItems]{};
+        bool secured[kMaxItems]{};
+    };
+
     struct Host
     {
         virtual ~Host() = default;
@@ -51,6 +66,7 @@ namespace ui
         void handle(input::Key key) noexcept;
         void tick(std::uint32_t dt_ms) noexcept;
         void draw(std::uint16_t *frame, int width, int height) noexcept;
+        [[nodiscard]] Snapshot snapshot() const noexcept;
 
         [[nodiscard]] bool visible() const noexcept { return screen_ != Screen::hidden; }
 

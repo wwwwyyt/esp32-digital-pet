@@ -4,129 +4,355 @@
 
 static const char kProvisionPage[] PROGMEM = R"HTML(<!doctype html>
 <html lang="zh-CN">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0f14">
-<meta name="color-scheme" content="dark">
-<title>设备配网</title>
-<style>
-:root{color-scheme:dark;--bg:#0b0f14;--card:#141a22;--line:#26303b;--text:#e6edf3;--muted:#8b949e;--accent:#4cc2ff}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(circle at 20% 0%,#12202e 0%,var(--bg) 55%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;align-items:flex-start;justify-content:center;padding:24px}
-.card{margin-top:6vh;width:100%;max-width:420px;background:rgba(20,26,34,.96);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-h1{font-size:22px;line-height:1.25;margin:0 0 8px}
-.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 20px}
-label{display:block;font-size:13px;color:var(--muted);margin:16px 0 6px}
-select,input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0b0f14;color:var(--text);font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
-select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,194,255,.16)}
-input::placeholder{color:#586069}
-.actions{margin-top:10px}
-.ghost{display:inline-block;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#1b2430;color:var(--text);font-size:14px;text-decoration:none}
-.ghost:active{background:#222d3a}
-.row{display:flex;gap:8px}
-.row input{flex:1;min-width:0}
-.eye{flex:none;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#1b2430;color:var(--text);font-size:14px;cursor:pointer}
-.eye:active{background:#222d3a}
-.primary{width:100%;margin-top:22px;padding:14px;border:0;border-radius:12px;background:linear-gradient(180deg,#63ccff,#3ab6f5);color:#001018;font-size:16px;font-weight:700;cursor:pointer}
-.primary:active{transform:translateY(1px)}
-.msg{display:none;margin-top:16px;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.5}
-.msg.wait{display:block;background:#12222e;color:#7dd3fc}
-.msg.ok{display:block;background:#10231a;color:#3fb950}
-.msg.err{display:block;background:#2a1215;color:#ff7b72}
-.hint{margin:18px 0 0;font-size:12px;line-height:1.6;color:#6e7681}
-@media (max-width:360px){body{padding:12px}.card{padding:18px;border-radius:16px}}@media (max-height:700px){.card{margin-top:0}}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1c1b1f">
+    <meta name="color-scheme" content="dark">
+    <title>设备配网</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #1c1b1f;
+            --surface: #211f26;
+            --field: #2b2930;
+            --text: #e6e1e5;
+            --muted: #cac4d0;
+            --primary: #a8c7fa;
+            --on-primary: #00315a;
+            --wait-bg: #004a77;
+            --ok-bg: #0f5223;
+            --ok: #6dd58c;
+            --err-bg: #8c1d18;
+            --err: #f2b8b5;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            display: grid;
+            place-items: center;
+            padding: 24px 16px;
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.5 Roboto, system-ui, -apple-system, sans-serif;
+        }
+
+        .card {
+            width: min(100%, 420px);
+            padding: 24px;
+            background: var(--surface);
+            border-radius: 28px;
+            overflow-wrap: anywhere;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 24px;
+            font-weight: 400;
+            line-height: 1.3;
+        }
+
+        .sub {
+            margin: 0 0 24px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .field {
+            margin-bottom: 16px;
+        }
+
+        .field label,
+        .head label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .head label {
+            margin: 0;
+        }
+
+        .link {
+            flex: none;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--primary);
+            font: inherit;
+            font-size: 13px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .link:hover {
+            text-decoration: underline;
+        }
+
+        .link[aria-disabled="true"] {
+            opacity: .6;
+            pointer-events: none;
+        }
+
+        input,
+        select {
+            width: 100%;
+            min-width: 0;
+            height: 48px;
+            padding: 0 12px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            background: var(--field);
+            color: var(--text);
+            font: inherit;
+            outline: none;
+            transition: border-color .15s, box-shadow .15s;
+        }
+
+        select {
+            appearance: none;
+            padding-right: 36px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23cac4d0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 1px var(--primary);
+        }
+
+        .pass {
+            position: relative;
+        }
+
+        .pass input {
+            padding-right: 64px;
+        }
+
+        .eye {
+            position: absolute;
+            top: 50%;
+            right: 4px;
+            height: 36px;
+            padding: 0 10px;
+            transform: translateY(-50%);
+            border: 0;
+            border-radius: 18px;
+            background: transparent;
+            color: var(--primary);
+            font: 500 13px/1 inherit;
+            cursor: pointer;
+        }
+
+        .eye:hover {
+            background: rgba(168, 199, 250, .12);
+        }
+
+        .primary {
+            width: 100%;
+            height: 48px;
+            margin-top: 8px;
+            border: 0;
+            border-radius: 100px;
+            background: var(--primary);
+            color: var(--on-primary);
+            font: 500 15px/1 inherit;
+            cursor: pointer;
+        }
+
+        .primary:hover {
+            filter: brightness(1.05);
+        }
+
+        .primary:disabled {
+            opacity: .6;
+            cursor: default;
+        }
+
+        .msg {
+            display: none;
+            margin-top: 16px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .msg.wait {
+            display: block;
+            background: var(--wait-bg);
+            color: var(--primary);
+        }
+
+        .msg.ok {
+            display: block;
+            background: var(--ok-bg);
+            color: var(--ok);
+        }
+
+        .msg.err {
+            display: block;
+            background: var(--err-bg);
+            color: var(--err);
+        }
+
+        .hint {
+            margin: 16px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        input:focus-visible,
+        select:focus-visible {
+            outline: none;
+        }
+
+        @media (max-width: 420px) {
+            .card {
+                padding: 20px;
+                border-radius: 20px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
+    </style>
 </head>
+
 <body>
-<main class="card">
-<h1>设备配网</h1>
-<p class="sub">选择要连接的 Wi-Fi 并输入密码，设备会自动保存并连接。</p>
-<form id="form" action="/save" method="post">
-<label for="ssid">Wi-Fi 网络</label>
-<select id="ssid" name="ssid">%OPTIONS%</select>
-<div class="actions"><a class="ghost" href="/scan">扫描附近网络</a></div>
-<input id="manual" name="manual" type="text" placeholder="或手动输入 Wi-Fi 名称" autocomplete="off" autocapitalize="off" spellcheck="false">
-<label for="pass">密码</label>
-<div class="row">
-<input id="pass" name="pass" type="password" placeholder="Wi-Fi 密码" autocomplete="current-password">
-<button class="eye" type="button" id="eye">显示</button>
-</div>
-<button class="primary" type="submit">连接</button>
-</form>
-<div id="msg" class="msg"></div>
-<p class="hint">凭据保存到设备后，下次上电会自动连接。配网热点会在成功后自动关闭。</p>
-<noscript><p class="msg err">请启用 JavaScript 以使用配网页面。</p></noscript>
-</main>
-<script>
-(function () {
-  var form = document.getElementById('form');
-  var select = document.getElementById('ssid');
-  var manual = document.getElementById('manual');
-  var pass = document.getElementById('pass');
-  var eye = document.getElementById('eye');
-  var msg = document.getElementById('msg');
+    <main class="card">
+        <h1>设备配网</h1>
+        <p class="sub">选择 Wi-Fi 并输入密码，设备会自动保存并连接。</p>
 
-  function show(text, kind) {
-    msg.textContent = text;
-    msg.className = 'msg ' + kind;
-  }
+        <form id="form" action="/save" method="post">
+            <div class="field">
+                <div class="head">
+                    <label for="ssid">Wi-Fi 网络</label>
+                    <a class="link" id="scan" href="/scan">扫描附近网络</a>
+                </div>
+                <select id="ssid" name="ssid">%OPTIONS%</select>
+            </div>
 
-  eye.addEventListener('click', function () {
-    var hidden = pass.type === 'password';
-    pass.type = hidden ? 'text' : 'password';
-    eye.textContent = hidden ? '隐藏' : '显示';
-  });
+            <div class="field">
+                <label for="manual">手动输入 Wi-Fi 名称</label>
+                <input id="manual" name="manual" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+            </div>
 
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
-    var name = manual.value.trim() || select.value;
-    if (!name) {
-      show('请选择或输入 Wi-Fi 名称', 'err');
-      return;
-    }
-    show('正在提交…', 'wait');
-    fetch('/save', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ ssid: name, pass: pass.value })
-    }).then(function (response) {
-      return response.json();
-    }).then(function (result) {
-      if (!result.ok) {
-        show(result.message || '提交失败', 'err');
-        return;
-      }
-      poll();
-    }).catch(function () {
-      show('请求失败，请重试', 'err');
-    });
-  });
+            <div class="field">
+                <label for="pass">密码</label>
+                <div class="pass">
+                    <input id="pass" name="pass" type="password" autocomplete="current-password">
+                    <button class="eye" type="button" id="eye">显示</button>
+                </div>
+            </div>
 
-  function poll() {
-    fetch('/status', { cache: 'no-store' }).then(function (response) {
-      return response.json();
-    }).then(function (result) {
-      if (result.state === 'connected') {
-        show('已连接，IP ' + result.ip, 'ok');
-        return;
-      }
-      if (result.state === 'failed') {
-        show('连接失败，请检查密码后重试', 'err');
-        return;
-      }
-      if (result.state === 'timeout') {
-        show('配网超时，请重新进入配网', 'err');
-        return;
-      }
-      show('正在连接…', 'wait');
-      setTimeout(poll, 800);
-    }).catch(function () {
-      setTimeout(poll, 1500);
-    });
-  }
-})();
-</script>
+            <button class="primary" type="submit" id="submit">连接</button>
+        </form>
+
+        <div id="msg" class="msg"></div>
+        <p class="hint">凭据保存后，下次上电自动连接；配网热点成功后自动关闭。<a class="link" href="/panel">打开控制面板</a></p>
+        <noscript>
+            <p class="msg err">请启用 JavaScript 以使用配网页面。</p>
+        </noscript>
+    </main>
+
+    <script>
+        (() => {
+            const $ = id => document.getElementById(id);
+            const form = $('form'), msg = $('msg'), pass = $('pass'), eye = $('eye');
+            const select = $('ssid'), manual = $('manual'), scan = $('scan');
+            const submit = $('submit');
+
+            const show = (text, kind) => {
+                msg.textContent = text;
+                msg.className = 'msg ' + kind;
+            };
+
+            eye.onclick = () => {
+                const hidden = pass.type === 'password';
+                pass.type = hidden ? 'text' : 'password';
+                eye.textContent = hidden ? '隐藏' : '显示';
+            };
+
+            scan.addEventListener('click', e => {
+                e.preventDefault();
+                if (scan.getAttribute('aria-disabled') === 'true') return;
+                show('正在扫描附近网络…', 'wait');
+                scan.setAttribute('aria-disabled', 'true');
+                requestAnimationFrame(() => {
+                    location.href = '/scan';
+                });
+            });
+
+            const poll = async () => {
+                try {
+                    const r = await (await fetch('/status', { cache: 'no-store' })).json();
+                    if (r.state === 'connected') return show('已连接，IP ' + r.ip, 'ok');
+                    if (r.state === 'failed') return show('连接失败，请检查密码后重试', 'err');
+                    if (r.state === 'timeout') return show('配网超时，请重新进入配网', 'err');
+                    show('正在连接…', 'wait');
+                    setTimeout(poll, 800);
+                } catch {
+                    setTimeout(poll, 1500);
+                }
+            };
+
+            form.onsubmit = async e => {
+                e.preventDefault();
+                const ssid = manual.value.trim() || select.value;
+                if (!ssid) return show('请选择或输入 Wi-Fi 名称', 'err');
+
+                show('正在提交…', 'wait');
+                submit.disabled = true;
+                try {
+                    const res = await fetch('/save', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: new URLSearchParams({ ssid, pass: pass.value })
+                    });
+                    const r = await res.json();
+                    if (r.ok) {
+                        poll();
+                    } else {
+                        show(r.message || '提交失败', 'err');
+                        submit.disabled = false;
+                    }
+                } catch {
+                    show('请求失败，请重试', 'err');
+                    submit.disabled = false;
+                }
+            };
+        })();
+    </script>
 </body>
+
 </html>)HTML";

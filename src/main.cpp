@@ -35,7 +35,7 @@ namespace
 
     ui::Ui ui_app;
 
-    class PetHost final : public ui::Host
+    class PetHost final : public ui::Host, public net::PanelSource
     {
     public:
         std::uint8_t pet_count() const override { return 2; }
@@ -115,8 +115,11 @@ namespace
         const char *provision_qr() const override { return provisioner.qr_text(); }
         const char *provision_url() const override { return provisioner.url(); }
         const char *provision_ip() const override { return provisioner.station_ip(); }
-        void start_provisioning() override { provisioner.begin(wifi); }
+        void start_provisioning() override { provisioner.begin(wifi, *this); }
         void stop_provisioning() override { provisioner.stop(); }
+
+        void inject(input::Key key) override { buttons.inject(key); }
+        ui::Snapshot snapshot() const override { return ui_app.snapshot(); }
     } pet_host;
 
     constexpr int kBandRows = 16;
@@ -161,7 +164,7 @@ void setup()
 
     ui_app.begin(pet_host);
     wifi.begin();
-    provisioner.begin(wifi);
+    provisioner.begin(wifi, pet_host);
 
     Serial.printf("init complete %dx%d, fish %dx%d shrimp %dx%d\n",
                   tft_screen.width(), tft_screen.height(),

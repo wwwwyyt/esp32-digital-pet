@@ -150,15 +150,26 @@ int main(int argc, char **argv)
     screen.begin(host);
 
     expect(screen.visible(), "默认进入设置界面");
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.screen, "setup") == 0, "快照应标记配网页");
+        expect(snap.visible && snap.count == 0, "配网页无列表项");
+    }
 
     std::vector<std::uint16_t> frame(160 * 128);
     capture(screen, out, "ui_setup", frame);
 
     screen.handle(input::Key::left);
     expect(!screen.visible(), "左键离开设置界面");
+    expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "快照应标记宠物页");
 
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "确认键打开菜单");
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.screen, "menu") == 0, "快照应标记菜单");
+        expect(snap.count == 2 && std::strcmp(snap.items[0], "宠物") == 0, "菜单快照内容");
+    }
     capture(screen, out, "ui_menu", frame);
 
     screen.handle(input::Key::confirm);
@@ -171,6 +182,11 @@ int main(int argc, char **argv)
     screen.handle(input::Key::up);
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "网络页面可见");
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.screen, "network") == 0, "快照应标记网络页");
+        expect(snap.count == 4 && std::strcmp(snap.items[0], "手机配网") == 0, "网络快照内容");
+    }
     capture(screen, out, "ui_network", frame);
 
     screen.handle(input::Key::down);
@@ -179,6 +195,11 @@ int main(int argc, char **argv)
     expect(screen.visible(), "扫描列表页可见");
 
     host.scanning = false;
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.screen, "networks") == 0, "快照应标记扫描列表");
+        expect(snap.count == 3 && snap.secured[0] && !snap.secured[2], "扫描列表加密标记");
+    }
     capture(screen, out, "ui_list", frame);
 
     screen.handle(input::Key::down);

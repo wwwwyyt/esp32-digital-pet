@@ -5,9 +5,20 @@
 
 #include <cstdint>
 
+#include "input/key.h"
+#include "ui/ui.h"
+
 namespace net
 {
     class WifiManager;
+
+    class PanelSource
+    {
+    public:
+        virtual ~PanelSource() = default;
+        virtual void inject(input::Key key) = 0;
+        [[nodiscard]] virtual ui::Snapshot snapshot() const = 0;
+    };
 
     class Provisioner
     {
@@ -22,7 +33,7 @@ namespace net
             timeout,
         };
 
-        void begin(WifiManager &wifi) noexcept;
+        void begin(WifiManager &wifi, PanelSource &panel) noexcept;
         void update(std::uint32_t now_ms) noexcept;
         void stop() noexcept;
 
@@ -54,13 +65,19 @@ namespace net
         void handle_status() noexcept;
         void handle_scan() noexcept;
         void handle_not_found() noexcept;
+        void handle_panel() noexcept;
+        void handle_state() noexcept;
+        void handle_key() noexcept;
 
         WifiManager *wifi_ = nullptr;
+        PanelSource *panel_ = nullptr;
         WebServer server_{80};
         DNSServer dns_;
         bool ap_ = false;
         bool submitted_ = false;
         bool handlers_ready_ = false;
+        bool server_started_ = false;
+        bool mdns_started_ = false;
         State state_ = State::idle;
         std::uint32_t started_ms_ = 0;
         std::uint32_t connected_ms_ = 0;
