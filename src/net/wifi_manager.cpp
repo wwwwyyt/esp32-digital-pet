@@ -75,7 +75,7 @@ namespace net
             copy_text(current_ssid_, sizeof(current_ssid_), WiFi.SSID().c_str());
             update_ip();
         }
-        else if (now_ms - connect_ms_ > 15000u)
+        else if (now_ms >= connect_ms_ && now_ms - connect_ms_ > 15000u)
         {
             link_ = Link::failed;
             WiFi.disconnect();

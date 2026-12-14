@@ -76,8 +76,10 @@ namespace net
 
         dns_.processNextRequest();
         server_.handleClient();
+        now_ms = millis();
 
-        if (state_ != State::connected && now_ms - started_ms_ > kTimeoutMs)
+        if (state_ != State::connected && now_ms >= started_ms_ &&
+            now_ms - started_ms_ > kTimeoutMs)
         {
             state_ = State::timeout;
             stop_ap();
@@ -95,7 +97,7 @@ namespace net
                 state_ = State::connected;
                 connected_ms_ = now_ms;
             }
-            if (now_ms - connected_ms_ > 5000u)
+            if (now_ms >= connected_ms_ && now_ms - connected_ms_ > 5000u)
                 stop_ap();
         }
         else if (link == Link::failed)
