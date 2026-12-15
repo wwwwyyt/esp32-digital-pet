@@ -28,19 +28,6 @@ namespace console
                           static_cast<unsigned>(wifi.count()));
         }
 
-        input::Key parse_key(const char *name) noexcept
-        {
-            if (std::strcmp(name, "forward") == 0)
-                return input::Key::forward;
-            if (std::strcmp(name, "backward") == 0)
-                return input::Key::backward;
-            if (std::strcmp(name, "confirm") == 0 || std::strcmp(name, "ok") == 0)
-                return input::Key::confirm;
-            if (std::strcmp(name, "back") == 0)
-                return input::Key::back;
-            return input::Key::none;
-        }
-
         void execute(char *line, input::Buttons &buttons, net::WifiManager &wifi) noexcept
         {
             char *save = nullptr;
@@ -52,7 +39,7 @@ namespace console
             {
                 char *name = strtok_r(nullptr, " ", &save);
                 if (name != nullptr)
-                    buttons.inject(parse_key(name));
+                    buttons.inject(input::key_from_name(name));
                 return;
             }
 

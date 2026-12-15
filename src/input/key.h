@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 
 namespace input
 {
@@ -12,4 +13,19 @@ namespace input
         confirm,
         back,
     };
+
+    [[nodiscard]] inline Key key_from_name(const char *name) noexcept
+    {
+        if (name == nullptr)
+            return Key::none;
+        if (std::strcmp(name, "forward") == 0)
+            return Key::forward;
+        if (std::strcmp(name, "backward") == 0)
+            return Key::backward;
+        if (std::strcmp(name, "confirm") == 0 || std::strcmp(name, "ok") == 0)
+            return Key::confirm;
+        if (std::strcmp(name, "back") == 0)
+            return Key::back;
+        return Key::none;
+    }
 }

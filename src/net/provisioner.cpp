@@ -497,15 +497,7 @@ namespace net
         }
 
         const String name = server_.arg("k");
-        input::Key key = input::Key::none;
-        if (name == "forward")
-            key = input::Key::forward;
-        else if (name == "backward")
-            key = input::Key::backward;
-        else if (name == "confirm" || name == "ok")
-            key = input::Key::confirm;
-        else if (name == "back")
-            key = input::Key::back;
+        const input::Key key = input::key_from_name(name.c_str());
 
         if (key == input::Key::none)
         {

@@ -145,6 +145,13 @@ int main(int argc, char **argv)
 {
     const char *out = argc > 1 ? argv[1] : ".";
 
+    expect(input::key_from_name("forward") == input::Key::forward, "前进入参映射");
+    expect(input::key_from_name("backward") == input::Key::backward, "后退入参映射");
+    expect(input::key_from_name("confirm") == input::Key::confirm, "确定入参映射");
+    expect(input::key_from_name("back") == input::Key::back, "返回入参映射");
+    expect(input::key_from_name("ok") == input::Key::confirm, "ok 别名映射");
+    expect(input::key_from_name("unknown") == input::Key::none, "未知键应返回 none");
+
     FakeHost host;
     ui::Ui screen;
     screen.begin(host);
@@ -156,12 +163,20 @@ int main(int argc, char **argv)
         expect(snap.visible && snap.count == 0, "配网页无列表项");
     }
 
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::backward);
+    expect(std::strcmp(screen.snapshot().screen, "setup") == 0, "配网页前进后退不改变屏幕");
+
     std::vector<std::uint16_t> frame(160 * 128);
     capture(screen, out, "ui_setup", frame);
 
     screen.handle(input::Key::back);
     expect(!screen.visible(), "返回键离开设置界面");
     expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "快照应标记宠物页");
+
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::backward);
+    expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "宠物页前进后退不改变屏幕");
 
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "确认键打开菜单");
