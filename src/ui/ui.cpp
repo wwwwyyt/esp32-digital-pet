@@ -140,7 +140,7 @@ namespace ui
 
         if (screen_ == Screen::hidden)
         {
-            if (key == input::Key::confirm)
+            if (key == input::Key::back)
                 open(Screen::menu);
             return;
         }

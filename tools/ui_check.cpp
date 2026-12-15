@@ -179,7 +179,10 @@ int main(int argc, char **argv)
     expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "宠物页前进后退不改变屏幕");
 
     screen.handle(input::Key::confirm);
-    expect(screen.visible(), "确认键打开菜单");
+    expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "宠物页确定键不进入菜单");
+
+    screen.handle(input::Key::back);
+    expect(screen.visible(), "返回键打开菜单");
     {
         const ui::Snapshot snap = screen.snapshot();
         expect(std::strcmp(snap.screen, "menu") == 0, "快照应标记菜单");
@@ -193,7 +196,7 @@ int main(int argc, char **argv)
     expect(host.selected == 1, "宠物菜单可选中第二只");
     expect(!screen.visible(), "选择宠物后返回主画面");
 
-    screen.handle(input::Key::confirm);
+    screen.handle(input::Key::back);
     screen.handle(input::Key::backward);
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "网络页面可见");
@@ -245,7 +248,7 @@ int main(int argc, char **argv)
     screen.handle(input::Key::back);
     expect(!screen.visible(), "三次返回关闭界面");
 
-    screen.handle(input::Key::confirm);
+    screen.handle(input::Key::back);
     screen.handle(input::Key::backward);
     screen.handle(input::Key::confirm);
     screen.handle(input::Key::confirm);
