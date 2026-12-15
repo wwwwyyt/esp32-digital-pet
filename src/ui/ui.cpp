@@ -140,16 +140,16 @@ namespace ui
 
         if (screen_ == Screen::hidden)
         {
-            if (key == input::Key::confirm || key == input::Key::right)
+            if (key == input::Key::confirm)
                 open(Screen::menu);
             return;
         }
 
         if (screen_ == Screen::setup)
         {
-            if (key == input::Key::left)
+            if (key == input::Key::back)
                 screen_ = Screen::hidden;
-            else if (key == input::Key::confirm || key == input::Key::right)
+            else if (key == input::Key::confirm)
                 open(Screen::menu);
             return;
         }
@@ -158,16 +158,15 @@ namespace ui
 
         switch (key)
         {
-        case input::Key::up:
-            move(-1);
-            break;
-        case input::Key::down:
+        case input::Key::forward:
             move(1);
             break;
-        case input::Key::left:
+        case input::Key::backward:
+            move(-1);
+            break;
+        case input::Key::back:
             back();
             break;
-        case input::Key::right:
         case input::Key::confirm:
             activate();
             break;

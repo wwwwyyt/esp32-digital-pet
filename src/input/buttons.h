@@ -27,7 +27,7 @@ namespace input
             std::uint32_t changed_ms;
         };
 
-        static constexpr std::uint8_t kCount = 5;
+        static constexpr std::uint8_t kCount = 4;
         static constexpr std::uint32_t kDebounceMs = 20;
 
         Button buttons_[kCount]{};

@@ -198,8 +198,8 @@
 
         .pad {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
             margin-top: 18px;
         }
 
@@ -227,27 +227,14 @@
             opacity: .55;
         }
 
-        .key.up {
-            grid-area: 1 / 2;
-        }
-
-        .key.left {
-            grid-area: 2 / 1;
-        }
-
         .key.ok {
-            grid-area: 2 / 2;
             background: var(--primary);
             color: var(--on-primary);
-            font-size: 15px;
+            font-size: 17px;
         }
 
-        .key.right {
-            grid-area: 2 / 3;
-        }
-
-        .key.down {
-            grid-area: 3 / 2;
+        .key.back {
+            font-size: 17px;
         }
 
         .hint {
@@ -287,7 +274,7 @@
             <h1>操纵面板</h1>
             <span class="chip" id="chip">连接中</span>
         </div>
-        <p class="sub">远程发送五向按键，界面状态由设备实时返回。</p>
+        <p class="sub">远程发送四键：前进/后退切换选中项，确定进入，返回上一级。</p>
 
         <div class="screen">
             <div class="screen-nav">
@@ -305,11 +292,10 @@
         </div>
 
         <div class="pad">
-            <button class="key up" type="button" data-key="up" aria-label="上">▲</button>
-            <button class="key left" type="button" data-key="left" aria-label="左">◀</button>
-            <button class="key ok" type="button" data-key="ok" aria-label="确认">OK</button>
-            <button class="key right" type="button" data-key="right" aria-label="右">▶</button>
-            <button class="key down" type="button" data-key="down" aria-label="下">▼</button>
+            <button class="key forward" type="button" data-key="forward" aria-label="前进">前进 ▼</button>
+            <button class="key backward" type="button" data-key="backward" aria-label="后退">后退 ▲</button>
+            <button class="key ok" type="button" data-key="confirm" aria-label="确定">确定</button>
+            <button class="key back" type="button" data-key="back" aria-label="返回">返回</button>
         </div>
 
         <p class="hint">配网热点下访问 192.168.4.1/panel；联网后访问 pet.local/panel。</p>
@@ -405,12 +391,14 @@
 
             window.addEventListener('keydown', event => {
                 const map = {
-                    ArrowUp: 'up',
-                    ArrowDown: 'down',
-                    ArrowLeft: 'left',
-                    ArrowRight: 'right',
-                    Enter: 'ok',
-                    ' ': 'ok'
+                    ArrowDown: 'forward',
+                    ArrowRight: 'forward',
+                    ArrowUp: 'backward',
+                    ArrowLeft: 'backward',
+                    Enter: 'confirm',
+                    ' ': 'confirm',
+                    Escape: 'back',
+                    Backspace: 'back'
                 };
                 if (map[event.key]) {
                     event.preventDefault();

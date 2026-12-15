@@ -30,16 +30,14 @@ namespace console
 
         input::Key parse_key(const char *name) noexcept
         {
-            if (std::strcmp(name, "up") == 0)
-                return input::Key::up;
-            if (std::strcmp(name, "down") == 0)
-                return input::Key::down;
-            if (std::strcmp(name, "left") == 0)
-                return input::Key::left;
-            if (std::strcmp(name, "right") == 0)
-                return input::Key::right;
-            if (std::strcmp(name, "ok") == 0 || std::strcmp(name, "confirm") == 0)
+            if (std::strcmp(name, "forward") == 0)
+                return input::Key::forward;
+            if (std::strcmp(name, "backward") == 0)
+                return input::Key::backward;
+            if (std::strcmp(name, "confirm") == 0 || std::strcmp(name, "ok") == 0)
                 return input::Key::confirm;
+            if (std::strcmp(name, "back") == 0)
+                return input::Key::back;
             return input::Key::none;
         }
 
@@ -66,7 +64,7 @@ namespace console
 
             if (std::strcmp(command, "wifi") != 0)
             {
-                Serial.println("key up|down|left|right|ok | wifi <ssid> [pass] | wifi on|off | status");
+                Serial.println("key forward|backward|confirm|back | wifi <ssid> [pass] | wifi on|off | status");
                 return;
             }
 

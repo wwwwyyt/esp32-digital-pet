@@ -8,8 +8,8 @@ namespace input
 {
     namespace
     {
-        constexpr std::uint8_t kPins[5] = {4, 2, 0, 20, 21};
-        constexpr Key kKeys[5] = {Key::up, Key::down, Key::left, Key::right, Key::confirm};
+        constexpr std::uint8_t kPins[4] = {0, 2, 4, 20};
+        constexpr Key kKeys[4] = {Key::forward, Key::backward, Key::confirm, Key::back};
 
         inline bool pin_high(std::uint8_t pin) noexcept
         {

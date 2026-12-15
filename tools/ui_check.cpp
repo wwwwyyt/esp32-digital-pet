@@ -159,8 +159,8 @@ int main(int argc, char **argv)
     std::vector<std::uint16_t> frame(160 * 128);
     capture(screen, out, "ui_setup", frame);
 
-    screen.handle(input::Key::left);
-    expect(!screen.visible(), "左键离开设置界面");
+    screen.handle(input::Key::back);
+    expect(!screen.visible(), "返回键离开设置界面");
     expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "快照应标记宠物页");
 
     screen.handle(input::Key::confirm);
@@ -173,13 +173,13 @@ int main(int argc, char **argv)
     capture(screen, out, "ui_menu", frame);
 
     screen.handle(input::Key::confirm);
-    screen.handle(input::Key::down);
+    screen.handle(input::Key::forward);
     screen.handle(input::Key::confirm);
     expect(host.selected == 1, "宠物菜单可选中第二只");
     expect(!screen.visible(), "选择宠物后返回主画面");
 
     screen.handle(input::Key::confirm);
-    screen.handle(input::Key::up);
+    screen.handle(input::Key::backward);
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "网络页面可见");
     {
@@ -189,7 +189,7 @@ int main(int argc, char **argv)
     }
     capture(screen, out, "ui_network", frame);
 
-    screen.handle(input::Key::down);
+    screen.handle(input::Key::forward);
     screen.handle(input::Key::confirm);
     expect(host.scans == 1, "确认扫描应调用一次");
     expect(screen.visible(), "扫描列表页可见");
@@ -202,20 +202,20 @@ int main(int argc, char **argv)
     }
     capture(screen, out, "ui_list", frame);
 
-    screen.handle(input::Key::down);
+    screen.handle(input::Key::forward);
     screen.handle(input::Key::confirm);
     expect(host.connects == 1, "列表选择应连接第二项");
 
-    screen.handle(input::Key::left);
+    screen.handle(input::Key::back);
     expect(host.disconnects == 0, "返回不应断开连接");
-    screen.handle(input::Key::down);
+    screen.handle(input::Key::forward);
     screen.handle(input::Key::confirm);
-    screen.handle(input::Key::down);
-    screen.handle(input::Key::down);
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::forward);
     screen.handle(input::Key::confirm);
     expect(host.disconnects == 1, "断开连接项应生效");
 
-    screen.handle(input::Key::up);
+    screen.handle(input::Key::backward);
     screen.handle(input::Key::confirm);
     expect(host.scans == 2, "再次扫描应生效");
 
@@ -225,19 +225,19 @@ int main(int argc, char **argv)
     screen.tick(2000);
     screen.draw(frame.data(), 160, 128);
 
-    screen.handle(input::Key::left);
-    screen.handle(input::Key::left);
-    screen.handle(input::Key::left);
+    screen.handle(input::Key::back);
+    screen.handle(input::Key::back);
+    screen.handle(input::Key::back);
     expect(!screen.visible(), "三次返回关闭界面");
 
     screen.handle(input::Key::confirm);
-    screen.handle(input::Key::up);
+    screen.handle(input::Key::backward);
     screen.handle(input::Key::confirm);
     screen.handle(input::Key::confirm);
     expect(host.provisioning_starts == 1, "手机配网项应启动热点");
     expect(screen.visible(), "手机配网进入设置界面");
 
-    screen.handle(input::Key::left);
+    screen.handle(input::Key::back);
     expect(!screen.visible(), "设置界面可返回宠物");
 
     std::printf("界面状态与导航检查完成\n");

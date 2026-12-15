@@ -498,16 +498,14 @@ namespace net
 
         const String name = server_.arg("k");
         input::Key key = input::Key::none;
-        if (name == "up")
-            key = input::Key::up;
-        else if (name == "down")
-            key = input::Key::down;
-        else if (name == "left")
-            key = input::Key::left;
-        else if (name == "right")
-            key = input::Key::right;
-        else if (name == "ok" || name == "confirm")
+        if (name == "forward")
+            key = input::Key::forward;
+        else if (name == "backward")
+            key = input::Key::backward;
+        else if (name == "confirm" || name == "ok")
             key = input::Key::confirm;
+        else if (name == "back")
+            key = input::Key::back;
 
         if (key == input::Key::none)
         {
