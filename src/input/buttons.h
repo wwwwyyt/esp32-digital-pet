@@ -16,6 +16,8 @@ namespace input
         bool pop(Key &out) noexcept;
         void inject(Key key) noexcept;
         [[nodiscard]] bool held(Key key) const noexcept;
+        [[nodiscard]] bool raw_high(Key key) const noexcept;
+        [[nodiscard]] bool active_high() const noexcept;
 
     private:
         struct Button
@@ -35,6 +37,7 @@ namespace input
         std::uint8_t head_ = 0;
         std::uint8_t tail_ = 0;
         std::uint8_t count_ = 0;
+        bool initialized_ = false;
 
         void push(Key key) noexcept;
     };

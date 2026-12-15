@@ -124,6 +124,24 @@ namespace
 
     constexpr int kBandRows = 16;
 
+    const char *key_name(input::Key key) noexcept
+    {
+        switch (key)
+        {
+        case input::Key::forward:
+            return "forward";
+        case input::Key::backward:
+            return "backward";
+        case input::Key::confirm:
+            return "confirm";
+        case input::Key::back:
+            return "back";
+        default:
+            return "none";
+        }
+    }
+
+
     void configure_pet(entity::Fish &pet, const gfx::MonoImage &image,
                        std::uint16_t color, float scale)
     {
@@ -187,7 +205,11 @@ void loop()
 
     input::Key key = input::Key::none;
     while (buttons.pop(key))
+    {
+        Serial.printf("key %s", key_name(key));
+        Serial.println();
         ui_app.handle(key);
+    }
 
     wifi.update(now);
     provisioner.update(now);

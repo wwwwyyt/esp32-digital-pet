@@ -8,7 +8,7 @@
 - ST7735 1.8 寸 TFT，128×160，横屏使用（160×128）
 - 屏幕接线：MOSI 7、SCLK 6、CS 10、DC 5、RST 3、BL 1
 - 板载 LED：GPIO8，低电平点亮
-- 4 键模块：K1 前进、K2 后退、K3 确定、K4 返回，分别接 GPIO0、GPIO2、GPIO4、GPIO20，另一端接 GND，低电平有效
+- 4 键模块：K1 前进、K2 后退、K3 确定、K4 返回，分别接 GPIO0、GPIO2、GPIO4、GPIO20；模块空闲输出低电平、按下输出高电平，程序使用内部下拉
 
 > GPIO2 是 ESP32-C3 的启动绑带脚，上电或复位时不要按住 K2。GPIO20 为 UART0，使用 USB CDC 串口不受影响。
 
@@ -82,7 +82,12 @@ status
 
 ```text
 key forward|backward|confirm|back
+keys
 ```
+
+`keys` 会打印 `K1`–`K4` 的原始电平（高电平为 1）和当前识别极性，便于排查接线。按键在启动时会先采样一次，因此上电时已按住或刚接上线不会产生按键事件。
+
+如果换成低电平有效的按键模块，在 `platformio.ini` 的 `build_flags` 中加入 `-DPET_BUTTON_ACTIVE_LOW=1`。
 
 ## 资源生成
 
