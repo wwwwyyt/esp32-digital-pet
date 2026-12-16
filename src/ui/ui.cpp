@@ -252,6 +252,10 @@ namespace ui
             out.screen = "networks";
             out.status = host_->wifi_status();
             break;
+        case Screen::clock:
+            out.screen = "clock";
+            out.status = host_->clock_timezone_label();
+            break;
         default:
             break;
         }
@@ -294,6 +298,11 @@ namespace ui
         {
             draw_right(frame, width, height, width - kTextX, 0,
                        host_->wifi_status(), host_->wifi_connected() ? kOnline : kMuted);
+        }
+        else if (screen_ == Screen::clock)
+        {
+            draw_right(frame, width, height, width - kTextX, 0,
+                       host_->clock_timezone_label(), kMuted);
         }
 
         int top = body_top(height);
@@ -378,6 +387,7 @@ namespace ui
             break;
         case Screen::pets:
         case Screen::network:
+        case Screen::clock:
             open(Screen::menu);
             break;
         case Screen::setup:
@@ -398,7 +408,12 @@ namespace ui
 
         if (screen_ == Screen::menu)
         {
-            open(item_ == 0 ? Screen::pets : Screen::network);
+            if (item_ == 0)
+                open(Screen::pets);
+            else if (item_ == 1)
+                open(Screen::network);
+            else
+                open(Screen::clock);
             return;
         }
 
@@ -437,6 +452,15 @@ namespace ui
                 notice_ = Notice::provision;
                 notice_ms_ = 0;
             }
+            return;
+        }
+
+        if (screen_ == Screen::clock)
+        {
+            if (item_ == 0)
+                host_->toggle_clock_auto_sync();
+            else
+                host_->cycle_clock_timezone();
             return;
         }
 
@@ -494,13 +518,15 @@ namespace ui
         switch (screen_)
         {
         case Screen::menu:
-            return 2;
+            return 3;
         case Screen::pets:
             return host_->pet_count();
         case Screen::network:
             return 4;
         case Screen::networks:
             return host_->network_count();
+        case Screen::clock:
+            return 2;
         default:
             return 0;
         }
@@ -514,7 +540,11 @@ namespace ui
         switch (screen_)
         {
         case Screen::menu:
-            return index == 0 ? "宠物" : "网络";
+            if (index == 0)
+                return "宠物";
+            if (index == 1)
+                return "网络";
+            return "时间";
         case Screen::pets:
             return host_->pet_name(index);
         case Screen::network:
@@ -527,6 +557,10 @@ namespace ui
             return "串口配网";
         case Screen::networks:
             return host_->network_name(index);
+        case Screen::clock:
+            if (index == 0)
+                return host_->clock_auto_sync() ? "自动校时 开" : "自动校时 关";
+            return "时区";
         default:
             return "";
         }
@@ -545,6 +579,8 @@ namespace ui
         case Screen::network:
         case Screen::networks:
             return "网络";
+        case Screen::clock:
+            return "时间";
         default:
             return "";
         }

@@ -1,6 +1,7 @@
 #include "clock/clock.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <ctime>
 
 #if defined(ARDUINO)
@@ -22,6 +23,7 @@ namespace timekeeper
     void Clock::begin() noexcept
     {
         load();
+        refresh_zone_label();
         sntp_started_ = false;
     }
 
@@ -81,7 +83,28 @@ namespace timekeeper
     void Clock::set_timezone_offset(std::int16_t minutes) noexcept
     {
         offset_minutes_ = std::clamp(minutes, kMinOffsetMinutes, kMaxOffsetMinutes);
+        refresh_zone_label();
         save();
+    }
+
+    void Clock::cycle_timezone() noexcept
+    {
+        int next = offset_minutes_ + 60;
+        if (next > kMaxOffsetMinutes)
+            next = kMinOffsetMinutes;
+        set_timezone_offset(static_cast<std::int16_t>(next));
+    }
+
+    void Clock::refresh_zone_label() noexcept
+    {
+        const char sign = offset_minutes_ < 0 ? '-' : '+';
+        const int absolute = offset_minutes_ < 0 ? -offset_minutes_ : offset_minutes_;
+        const int hours = absolute / 60;
+        const int minutes = absolute % 60;
+        if (minutes == 0)
+            std::snprintf(zone_label_, sizeof(zone_label_), "UTC%c%d", sign, hours);
+        else
+            std::snprintf(zone_label_, sizeof(zone_label_), "UTC%c%d:%02d", sign, hours, minutes);
     }
 
     void Clock::load() noexcept

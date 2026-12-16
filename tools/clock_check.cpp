@@ -79,6 +79,18 @@ int main()
     expect(clock.timezone_offset() == 840, "timezone upper clamp");
     clock.set_timezone_offset(-900);
     expect(clock.timezone_offset() == -720, "timezone lower clamp");
+    expect_text(clock.timezone_label(), "UTC-12", "timezone label lower");
+
+    clock.set_timezone_offset(330);
+    expect_text(clock.timezone_label(), "UTC+5:30", "half-hour timezone label");
+    clock.cycle_timezone();
+    expect(clock.timezone_offset() == 390, "cycle timezone forward");
+
+    clock.set_timezone_offset(840);
+    clock.cycle_timezone();
+    expect(clock.timezone_offset() == -720, "cycle timezone wraps");
+    expect_text(clock.timezone_label(), "UTC-12", "wrapped timezone label");
+
     clock.set_auto_sync(false);
     expect(!clock.auto_sync(), "auto sync can be disabled");
 

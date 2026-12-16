@@ -59,6 +59,11 @@ namespace ui
         virtual const char *provision_ip() const = 0;
         virtual void start_provisioning() = 0;
         virtual void stop_provisioning() = 0;
+
+        virtual bool clock_auto_sync() const = 0;
+        virtual void toggle_clock_auto_sync() = 0;
+        virtual const char *clock_timezone_label() const = 0;
+        virtual void cycle_clock_timezone() = 0;
     };
 
     class Ui
@@ -81,6 +86,7 @@ namespace ui
             pets,
             network,
             networks,
+            clock,
         };
 
         enum class Notice : std::uint8_t

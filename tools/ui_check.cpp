@@ -88,6 +88,17 @@ namespace
         }
         void stop_provisioning() override { provisioning = false; }
 
+        bool clock_auto_sync() const override { return clock_auto; }
+        void toggle_clock_auto_sync() override { clock_auto = !clock_auto; }
+        const char *clock_timezone_label() const override { return clock_zone; }
+        void cycle_clock_timezone() override
+        {
+            clock_offset += 60;
+            if (clock_offset > 840)
+                clock_offset = -720;
+            std::snprintf(clock_zone, sizeof(clock_zone), "UTC%+d", clock_offset / 60);
+        }
+
         int selected = -1;
         int scans = 0;
         int connects = -1;
@@ -98,6 +109,9 @@ namespace
         bool need_password = false;
         bool provisioning = true;
         bool provision_done = false;
+        bool clock_auto = true;
+        int clock_offset = 480;
+        char clock_zone[12]{"UTC+8"};
         std::uint8_t networks = 3;
         char status[16]{"未连接"};
         char ip[16]{"0.0.0.0"};
@@ -187,7 +201,7 @@ int main(int argc, char **argv)
     {
         const ui::Snapshot snap = screen.snapshot();
         expect(std::strcmp(snap.screen, "menu") == 0, "快照应标记菜单");
-        expect(snap.count == 2 && std::strcmp(snap.items[0], "宠物") == 0, "菜单快照内容");
+        expect(snap.count == 3 && std::strcmp(snap.items[0], "宠物") == 0 && std::strcmp(snap.items[2], "时间") == 0, "菜单快照内容");
     }
     capture(screen, out, "ui_menu", frame);
 
@@ -198,7 +212,7 @@ int main(int argc, char **argv)
     expect(!screen.visible(), "选择宠物后返回主画面");
 
     screen.handle(input::Key::back);
-    screen.handle(input::Key::backward);
+    screen.handle(input::Key::forward);
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "网络页面可见");
     {
@@ -250,7 +264,7 @@ int main(int argc, char **argv)
     expect(!screen.visible(), "三次返回关闭界面");
 
     screen.handle(input::Key::back);
-    screen.handle(input::Key::backward);
+    screen.handle(input::Key::forward);
     screen.handle(input::Key::confirm);
     screen.handle(input::Key::confirm);
     expect(host.provisioning_starts == 1, "手机配网项应启动热点");
@@ -264,6 +278,32 @@ int main(int argc, char **argv)
 
     screen.handle(input::Key::back);
     expect(!screen.visible(), "设置界面可返回宠物");
+
+    screen.handle(input::Key::back);
+    screen.handle(input::Key::backward);
+    screen.handle(input::Key::confirm);
+    expect(screen.visible(), "时间页面可见");
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.screen, "clock") == 0, "快照应标记时间页");
+        expect(std::strcmp(snap.status, "UTC+8") == 0, "时间页显示时区");
+        expect(snap.count == 2 && std::strcmp(snap.items[0], "自动校时 开") == 0, "时间页项目");
+    }
+    capture(screen, out, "ui_clock", frame);
+
+    screen.handle(input::Key::confirm);
+    expect(!host.clock_auto, "确定键关闭自动校时");
+    screen.handle(input::Key::confirm);
+    expect(host.clock_auto, "再次确定打开自动校时");
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::confirm);
+    expect(host.clock_offset == 540 && std::strcmp(host.clock_zone, "UTC+9") == 0, "时区循环切换");
+    expect(std::strcmp(screen.snapshot().status, "UTC+9") == 0, "时区状态更新");
+
+    screen.handle(input::Key::back);
+    expect(std::strcmp(screen.snapshot().screen, "menu") == 0, "时间页返回菜单");
+    screen.handle(input::Key::back);
+    expect(!screen.visible(), "菜单返回宠物");
 
     std::printf("界面状态与导航检查完成\n");
     std::printf("%s\n", fails == 0 ? "全部通过" : "存在失败");
