@@ -321,6 +321,7 @@ static const char kPanelPage[] PROGMEM = R"HTML(<!doctype html>
 
                 const isPet = state.screen === 'pet';
                 pet.hidden = !isPet;
+                pet.textContent = state.pet ? '当前宠物：' + state.pet : '设备正在显示宠物画面';
                 list.hidden = isPet;
                 list.textContent = '';
 

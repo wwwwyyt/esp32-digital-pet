@@ -23,6 +23,7 @@ namespace ui
         const char *title = "";
         const char *status = "";
         const char *notice = "";
+        const char *pet = "";
         std::uint8_t count = 0;
         std::uint8_t selected = 0;
         const char *items[kMaxItems]{};
@@ -34,6 +35,7 @@ namespace ui
         virtual ~Host() = default;
 
         virtual std::uint8_t pet_count() const = 0;
+        virtual std::uint8_t current_pet() const = 0;
         virtual const char *pet_name(std::uint8_t index) const = 0;
         virtual void select_pet(std::uint8_t index) = 0;
 

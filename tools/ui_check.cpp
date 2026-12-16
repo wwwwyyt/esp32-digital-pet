@@ -22,6 +22,10 @@ namespace
     {
     public:
         std::uint8_t pet_count() const override { return 2; }
+        std::uint8_t current_pet() const override
+        {
+            return selected < 0 ? 0 : static_cast<std::uint8_t>(selected);
+        }
 
         const char *pet_name(std::uint8_t index) const override
         {
@@ -162,12 +166,19 @@ int main(int argc, char **argv)
         const ui::Snapshot snap = screen.snapshot();
         expect(std::strcmp(snap.screen, "pet") == 0, "快照应标记宠物页");
         expect(!snap.visible, "默认宠物页不可见 UI");
+        expect(std::strcmp(snap.pet, "鱼") == 0, "初始宠物应为鱼");
     }
 
     screen.handle(input::Key::forward);
+    expect(host.selected == 1, "前进键切换到下一只宠物");
+    expect(std::strcmp(screen.snapshot().pet, "虾") == 0, "快照应更新当前宠物");
+
     screen.handle(input::Key::backward);
+    expect(host.selected == 0, "后退键切换到上一只宠物");
+    expect(std::strcmp(screen.snapshot().pet, "鱼") == 0, "快照应切回鱼");
+
     screen.handle(input::Key::confirm);
-    expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "宠物页前进后退确定不改变屏幕");
+    expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "宠物页确定键不改变屏幕");
 
     std::vector<std::uint16_t> frame(160 * 128);
 

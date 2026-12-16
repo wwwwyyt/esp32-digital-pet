@@ -141,7 +141,25 @@ namespace ui
         if (screen_ == Screen::hidden)
         {
             if (key == input::Key::back)
+            {
                 open(Screen::menu);
+                return;
+            }
+
+            if (key == input::Key::forward || key == input::Key::backward)
+            {
+                const std::uint8_t count = host_->pet_count();
+                if (count > 1)
+                {
+                    int next = static_cast<int>(host_->current_pet());
+                    next += key == input::Key::forward ? 1 : -1;
+                    if (next < 0)
+                        next = static_cast<int>(count) - 1;
+                    else if (next >= static_cast<int>(count))
+                        next = 0;
+                    host_->select_pet(static_cast<std::uint8_t>(next));
+                }
+            }
             return;
         }
 
@@ -197,6 +215,10 @@ namespace ui
 
         out.visible = screen_ != Screen::hidden;
         out.notice = notice_text();
+
+        const std::uint8_t current = host_->current_pet();
+        if (current < host_->pet_count())
+            out.pet = host_->pet_name(current);
 
         if (screen_ == Screen::hidden)
         {

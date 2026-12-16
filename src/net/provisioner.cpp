@@ -458,6 +458,8 @@ namespace net
         append_json_string(json, state.status);
         json += F(",\"notice\":");
         append_json_string(json, state.notice);
+        json += F(",\"pet\":");
+        append_json_string(json, state.pet);
 
         char number[4];
         std::snprintf(number, sizeof(number), "%u", static_cast<unsigned>(state.count));

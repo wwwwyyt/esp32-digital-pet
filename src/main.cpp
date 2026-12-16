@@ -39,6 +39,7 @@ namespace
     {
     public:
         std::uint8_t pet_count() const override { return 2; }
+        std::uint8_t current_pet() const override { return active_pet; }
 
         const char *pet_name(std::uint8_t index) const override
         {
