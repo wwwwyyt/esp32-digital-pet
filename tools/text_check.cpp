@@ -67,7 +67,7 @@ int main(int argc, char **argv)
                 m_A.width, m_iii.width, m_MMM.width,
                 gfx::measure_text(font, "空闲").width);
     expect(m_A.width < font.line_height, "半角字符应使用比例步进（小于格子宽）");
-    expect(m_iii.width < m_MMM.width, "窄字符组合应比宽字符组合更窄");
+    expect(m_iii.width == m_MMM.width, "Unibit 半角字符应为固定 8px 步进");
     const auto m_nl = gfx::measure_text(font, "A\nB");
     std::printf("换行：lines=%d height=%d\n", m_nl.lines, m_nl.height);
     expect(m_nl.lines == 2, "含一个换行应为 2 行");
