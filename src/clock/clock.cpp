@@ -8,6 +8,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <esp_sntp.h>
+#include <sys/time.h>
 #endif
 
 namespace timekeeper
@@ -93,6 +94,21 @@ namespace timekeeper
         if (next > kMaxOffsetMinutes)
             next = kMinOffsetMinutes;
         set_timezone_offset(static_cast<std::int16_t>(next));
+    }
+
+    bool Clock::set_manual(const DateTime &value) noexcept
+    {
+        const std::int64_t epoch = to_epoch(value, offset_minutes_);
+        if (epoch < kMinValidEpoch)
+            return false;
+#if defined(ARDUINO)
+        struct timeval tv{};
+        tv.tv_sec = static_cast<time_t>(epoch);
+        tv.tv_usec = 0;
+        return settimeofday(&tv, nullptr) == 0;
+#else
+        return false;
+#endif
     }
 
     void Clock::refresh_zone_label() noexcept

@@ -10,6 +10,17 @@ namespace timekeeper
             "周日", "周一", "周二", "周三", "周四", "周五", "周六",
         };
 
+        unsigned days_in_month(std::int64_t year, unsigned month) noexcept
+        {
+            static constexpr unsigned days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+            if (month < 1 || month > 12)
+                return 0;
+            unsigned result = days[month - 1];
+            if (month == 2 && ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0))
+                ++result;
+            return result;
+        }
+
         void civil_from_days(std::int64_t days, std::int64_t &year,
                              std::uint8_t &month, std::uint8_t &day) noexcept
         {
@@ -55,6 +66,29 @@ namespace timekeeper
         value.weekday = static_cast<std::uint8_t>(weekday);
         value.valid = true;
         return value;
+    }
+
+    std::int64_t to_epoch(const DateTime &value, std::int16_t offset_minutes) noexcept
+    {
+        if (value.month < 1 || value.month > 12 || value.day < 1 ||
+            value.day > days_in_month(value.year, value.month) ||
+            value.hour > 23 || value.minute > 59 || value.second > 59)
+            return 0;
+
+        std::int64_t y = value.year;
+        const std::int64_t m = value.month;
+        y -= m <= 2;
+        const std::int64_t era = (y >= 0 ? y : y - 399) / 400;
+        const unsigned yoe = static_cast<unsigned>(y - era * 400);
+        const unsigned doy = static_cast<unsigned>(153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 +
+                             static_cast<unsigned>(value.day - 1);
+        const unsigned doe = yoe * 365u + yoe / 4u - yoe / 100u + doy;
+        const std::int64_t days = era * 146097 + static_cast<std::int64_t>(doe) - 719468;
+        const std::int64_t seconds = days * 86400 +
+                                     static_cast<std::int64_t>(value.hour) * 3600 +
+                                     static_cast<std::int64_t>(value.minute) * 60 +
+                                     value.second;
+        return seconds - static_cast<std::int64_t>(offset_minutes) * 60;
     }
 
     void format_time(const DateTime &value, char *out, std::size_t size) noexcept

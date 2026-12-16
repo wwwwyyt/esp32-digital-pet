@@ -64,6 +64,16 @@ int main()
     expect_text(text, "2026-12-16", "format date");
     expect_text(timekeeper::weekday_name(date), "周三", "weekday name");
 
+    expect(timekeeper::to_epoch(date, 0) == 1797379200, "to_epoch UTC date");
+    expect(timekeeper::to_epoch(shifted, 480) == 1797352200, "to_epoch UTC+8");
+    expect(timekeeper::to_epoch(leap, 0) == 1709164800, "to_epoch leap day");
+
+    timekeeper::DateTime bad = date;
+    bad.day = 30;
+    bad.month = 2;
+    bad.year = 2026;
+    expect(timekeeper::to_epoch(bad, 0) == 0, "to_epoch rejects invalid date");
+
     const timekeeper::DateTime invalid{};
     timekeeper::format_time(invalid, text, sizeof(text));
     expect_text(text, "--:--", "invalid time format");

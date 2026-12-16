@@ -21,6 +21,7 @@ namespace timekeeper
         void set_auto_sync(bool enabled) noexcept;
         void set_timezone_offset(std::int16_t minutes) noexcept;
         void cycle_timezone() noexcept;
+        bool set_manual(const DateTime &value) noexcept;
 
     private:
         bool auto_sync_ = true;

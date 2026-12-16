@@ -126,6 +126,11 @@ namespace
         void toggle_clock_auto_sync() override { time_clock.set_auto_sync(!time_clock.auto_sync()); }
         const char *clock_timezone_label() const override { return time_clock.timezone_label(); }
         void cycle_clock_timezone() override { time_clock.cycle_timezone(); }
+        timekeeper::DateTime clock_now() const override { return time_clock.now(); }
+        bool set_clock_manual(const timekeeper::DateTime &value) override
+        {
+            return time_clock.set_manual(value);
+        }
 
         void inject(input::Key key) override { buttons.inject(key); }
         ui::Snapshot snapshot() const override { return ui_app.snapshot(); }

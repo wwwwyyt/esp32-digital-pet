@@ -21,14 +21,25 @@ namespace ui
         constexpr std::uint16_t kNoticeBackground = 0x7800;
         constexpr std::uint16_t kScrollTrack = 0x4208;
 
-        constexpr int kNavHeight = 16;
-        constexpr int kRowHeight = 16;
+        constexpr int kNavHeight = 17;
+        constexpr int kRowHeight = 17;
         constexpr int kTextX = 6;
         constexpr int kBodyGap = 2;
         constexpr std::uint32_t kNoticeMs = 1800;
 
         inline int min_int(int a, int b) noexcept { return a < b ? a : b; }
         inline int max_int(int a, int b) noexcept { return a > b ? a : b; }
+
+        int days_in_month(int year, int month) noexcept
+        {
+            static constexpr int days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+            if (month < 1 || month > 12)
+                return 31;
+            int result = days[month - 1];
+            if (month == 2 && ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0))
+                ++result;
+            return result;
+        }
 
         void fill_rect(std::uint16_t *frame, int width, int height,
                        int x, int y, int w, int h, std::uint16_t color) noexcept
@@ -172,6 +183,24 @@ namespace ui
             return;
         }
 
+        if (screen_ == Screen::manual)
+        {
+            if (key == input::Key::forward)
+                adjust_manual(1);
+            else if (key == input::Key::backward)
+                adjust_manual(-1);
+            else if (key == input::Key::back)
+                open(Screen::clock);
+            else if (key == input::Key::confirm)
+            {
+                if (item_ < 4)
+                    ++item_;
+                else if (host_->set_clock_manual(manual_))
+                    open(Screen::clock);
+            }
+            return;
+        }
+
         notice_ = Notice::none;
 
         switch (key)
@@ -256,6 +285,10 @@ namespace ui
             out.screen = "clock";
             out.status = host_->clock_timezone_label();
             break;
+        case Screen::manual:
+            out.screen = "manual";
+            out.status = host_->clock_timezone_label();
+            break;
         default:
             break;
         }
@@ -299,7 +332,7 @@ namespace ui
             draw_right(frame, width, height, width - kTextX, 0,
                        host_->wifi_status(), host_->wifi_connected() ? kOnline : kMuted);
         }
-        else if (screen_ == Screen::clock)
+        else if (screen_ == Screen::clock || screen_ == Screen::manual)
         {
             draw_right(frame, width, height, width - kTextX, 0,
                        host_->clock_timezone_label(), kMuted);
@@ -369,6 +402,75 @@ namespace ui
         }
     }
 
+    void Ui::adjust_manual(int delta) noexcept
+    {
+        switch (item_)
+        {
+        case 0:
+        {
+            int year = static_cast<int>(manual_.year) + delta;
+            if (year < 2020)
+                year = 2099;
+            else if (year > 2099)
+                year = 2020;
+            manual_.year = static_cast<std::uint16_t>(year);
+            break;
+        }
+        case 1:
+        {
+            int month = static_cast<int>(manual_.month) + delta;
+            if (month < 1)
+                month = 12;
+            else if (month > 12)
+                month = 1;
+            manual_.month = static_cast<std::uint8_t>(month);
+            break;
+        }
+        case 2:
+        {
+            const int limit = days_in_month(manual_.year, manual_.month);
+            int day = static_cast<int>(manual_.day) + delta;
+            if (day < 1)
+                day = limit;
+            else if (day > limit)
+                day = 1;
+            manual_.day = static_cast<std::uint8_t>(day);
+            break;
+        }
+        case 3:
+        {
+            int hour = static_cast<int>(manual_.hour) + delta;
+            if (hour < 0)
+                hour = 23;
+            else if (hour > 23)
+                hour = 0;
+            manual_.hour = static_cast<std::uint8_t>(hour);
+            break;
+        }
+        case 4:
+        {
+            int minute = static_cast<int>(manual_.minute) + delta;
+            if (minute < 0)
+                minute = 59;
+            else if (minute > 59)
+                minute = 0;
+            manual_.minute = static_cast<std::uint8_t>(minute);
+            break;
+        }
+        default:
+            break;
+        }
+
+        if (item_ < 3)
+        {
+            const int limit = days_in_month(manual_.year, manual_.month);
+            if (manual_.day > limit)
+                manual_.day = static_cast<std::uint8_t>(limit);
+        }
+        manual_.second = 0;
+        manual_.valid = true;
+    }
+
     void Ui::open(Screen screen) noexcept
     {
         screen_ = screen;
@@ -395,6 +497,9 @@ namespace ui
             break;
         case Screen::networks:
             open(Screen::network);
+            break;
+        case Screen::manual:
+            open(Screen::clock);
             break;
         default:
             break;
@@ -458,9 +563,31 @@ namespace ui
         if (screen_ == Screen::clock)
         {
             if (item_ == 0)
+            {
                 host_->toggle_clock_auto_sync();
-            else
+            }
+            else if (item_ == 1)
+            {
                 host_->cycle_clock_timezone();
+            }
+            else
+            {
+                manual_ = host_->clock_now();
+                if (!manual_.valid)
+                {
+                    manual_ = timekeeper::DateTime{};
+                    manual_.year = 2026;
+                    manual_.month = 1;
+                    manual_.day = 1;
+                    manual_.hour = 12;
+                    manual_.minute = 0;
+                    manual_.second = 0;
+                    manual_.weekday = 4;
+                    manual_.valid = true;
+                }
+                manual_.second = 0;
+                open(Screen::manual);
+            }
             return;
         }
 
@@ -526,7 +653,9 @@ namespace ui
         case Screen::networks:
             return host_->network_count();
         case Screen::clock:
-            return 2;
+            return 3;
+        case Screen::manual:
+            return 5;
         default:
             return 0;
         }
@@ -560,7 +689,29 @@ namespace ui
         case Screen::clock:
             if (index == 0)
                 return host_->clock_auto_sync() ? "自动校时 开" : "自动校时 关";
-            return "时区";
+            if (index == 1)
+                return "时区";
+            return "手动校时";
+        case Screen::manual:
+        {
+            if (index >= 5)
+                return "";
+            static const char *prefixes[5] = {"年 ", "月 ", "日 ", "时 ", "分 "};
+            const unsigned values[5] = {
+                static_cast<unsigned>(manual_.year),
+                static_cast<unsigned>(manual_.month),
+                static_cast<unsigned>(manual_.day),
+                static_cast<unsigned>(manual_.hour),
+                static_cast<unsigned>(manual_.minute),
+            };
+            if (index == 0)
+                std::snprintf(manual_labels_[index], sizeof(manual_labels_[index]),
+                              "%s%04u", prefixes[index], values[index]);
+            else
+                std::snprintf(manual_labels_[index], sizeof(manual_labels_[index]),
+                              "%s%02u", prefixes[index], values[index]);
+            return manual_labels_[index];
+        }
         default:
             return "";
         }
@@ -581,6 +732,8 @@ namespace ui
             return "网络";
         case Screen::clock:
             return "时间";
+        case Screen::manual:
+            return "手动校时";
         default:
             return "";
         }

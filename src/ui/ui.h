@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "clock/date_time.h"
 #include "input/key.h"
 #include "qrcode.h"
 
@@ -64,6 +65,8 @@ namespace ui
         virtual void toggle_clock_auto_sync() = 0;
         virtual const char *clock_timezone_label() const = 0;
         virtual void cycle_clock_timezone() = 0;
+        virtual timekeeper::DateTime clock_now() const = 0;
+        virtual bool set_clock_manual(const timekeeper::DateTime &value) = 0;
     };
 
     class Ui
@@ -87,6 +90,7 @@ namespace ui
             network,
             networks,
             clock,
+            manual,
         };
 
         enum class Notice : std::uint8_t
@@ -99,6 +103,7 @@ namespace ui
         };
 
         void open(Screen screen) noexcept;
+        void adjust_manual(int delta) noexcept;
         void back() noexcept;
         void activate() noexcept;
         void move(int delta) noexcept;
@@ -123,5 +128,7 @@ namespace ui
         QRCode qr_{};
         std::uint8_t qr_data_[256]{};
         char qr_cache_[96]{};
+        timekeeper::DateTime manual_{};
+        mutable char manual_labels_[5][16]{};
     };
 }

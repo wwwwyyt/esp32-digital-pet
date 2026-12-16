@@ -1,5 +1,5 @@
 // 由 tools/font2c.py 生成，请勿手改。
-// 字形 211 个，位图 4381 字节，行高 16 px
+// 字形 213 个，位图 4443 字节，行高 16 px
 #pragma once
 
 #include "gfx/font.h"

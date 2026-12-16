@@ -98,6 +98,13 @@ namespace
                 clock_offset = -720;
             std::snprintf(clock_zone, sizeof(clock_zone), "UTC%+d", clock_offset / 60);
         }
+        timekeeper::DateTime clock_now() const override { return manual_now; }
+        bool set_clock_manual(const timekeeper::DateTime &value) override
+        {
+            manual_now = value;
+            ++manual_sets;
+            return true;
+        }
 
         int selected = -1;
         int scans = 0;
@@ -112,6 +119,19 @@ namespace
         bool clock_auto = true;
         int clock_offset = 480;
         char clock_zone[12]{"UTC+8"};
+        int manual_sets = 0;
+        timekeeper::DateTime manual_now = []()
+        {
+            timekeeper::DateTime value;
+            value.year = 2026;
+            value.month = 12;
+            value.day = 16;
+            value.hour = 19;
+            value.minute = 41;
+            value.weekday = 3;
+            value.valid = true;
+            return value;
+        }();
         std::uint8_t networks = 3;
         char status[16]{"未连接"};
         char ip[16]{"0.0.0.0"};
@@ -287,7 +307,7 @@ int main(int argc, char **argv)
         const ui::Snapshot snap = screen.snapshot();
         expect(std::strcmp(snap.screen, "clock") == 0, "快照应标记时间页");
         expect(std::strcmp(snap.status, "UTC+8") == 0, "时间页显示时区");
-        expect(snap.count == 2 && std::strcmp(snap.items[0], "自动校时 开") == 0, "时间页项目");
+        expect(snap.count == 3 && std::strcmp(snap.items[0], "自动校时 开") == 0 && std::strcmp(snap.items[2], "手动校时") == 0, "时间页项目");
     }
     capture(screen, out, "ui_clock", frame);
 
@@ -299,6 +319,28 @@ int main(int argc, char **argv)
     screen.handle(input::Key::confirm);
     expect(host.clock_offset == 540 && std::strcmp(host.clock_zone, "UTC+9") == 0, "时区循环切换");
     expect(std::strcmp(screen.snapshot().status, "UTC+9") == 0, "时区状态更新");
+
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::confirm);
+    expect(screen.visible(), "手动校时页面可见");
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.screen, "manual") == 0, "快照应标记手动校时");
+        expect(snap.count == 5 && std::strcmp(snap.items[0], "年 2026") == 0, "手动校时字段");
+    }
+    capture(screen, out, "ui_manual", frame);
+
+    screen.handle(input::Key::forward);
+    expect(std::strcmp(screen.snapshot().items[0], "年 2027") == 0, "前进增加字段");
+    screen.handle(input::Key::backward);
+    expect(std::strcmp(screen.snapshot().items[0], "年 2026") == 0, "后退减少字段");
+    screen.handle(input::Key::confirm);
+    screen.handle(input::Key::confirm);
+    screen.handle(input::Key::confirm);
+    screen.handle(input::Key::confirm);
+    screen.handle(input::Key::confirm);
+    expect(host.manual_sets == 1, "最后一字段确定保存手动时间");
+    expect(std::strcmp(screen.snapshot().screen, "clock") == 0, "保存后返回时间页");
 
     screen.handle(input::Key::back);
     expect(std::strcmp(screen.snapshot().screen, "menu") == 0, "时间页返回菜单");
