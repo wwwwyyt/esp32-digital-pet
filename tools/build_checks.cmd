@@ -7,6 +7,8 @@ if not exist build mkdir build
 set INC=/nologo /utf-8 /std:c++17 /O2 /EHsc /I"src" /I".pio\libdeps\esp32c3\QRCode\src"
 
 echo [1/3] compiling shared objects
+cl %INC% /c src\clock\date_time.cpp    /Fo:build\o_date_time.obj  || exit /b 1
+cl %INC% /c src\clock\clock.cpp        /Fo:build\o_clock.obj      || exit /b 1
 cl %INC% /c src\entity\action.cpp      /Fo:build\o_action.obj     || exit /b 1
 cl %INC% /c src\entity\fish.cpp        /Fo:build\o_entity_fish.obj || exit /b 1
 cl %INC% /c src\entity\fish_rules.cpp  /Fo:build\o_rules.obj      || exit /b 1
@@ -24,20 +26,22 @@ cl %INC% /c src\hud\hud.cpp            /Fo:build\o_hud.obj        || exit /b 1
 cl %INC% /c src\ui\ui.cpp              /Fo:build\o_ui.obj         || exit /b 1
 cl %INC% /c tools\qrcode_host.cpp      /Fo:build\o_qrcode_host.obj || exit /b 1
 
-set CORE=build\o_action.obj build\o_entity_fish.obj build\o_rules.obj build\o_stage.obj build\o_blit.obj build\o_ease.obj build\o_font.obj build\o_sprite.obj build\o_text.obj build\o_transform.obj build\o_font16.obj build\o_img_fish.obj build\o_random.obj build\o_hud.obj build\o_ui.obj build\o_qrcode_host.obj
+set CORE=build\o_date_time.obj build\o_clock.obj build\o_action.obj build\o_entity_fish.obj build\o_rules.obj build\o_stage.obj build\o_blit.obj build\o_ease.obj build\o_font.obj build\o_sprite.obj build\o_text.obj build\o_transform.obj build\o_font16.obj build\o_img_fish.obj build\o_random.obj build\o_hud.obj build\o_ui.obj build\o_qrcode_host.obj
 
 echo [2/3] compiling check tools
 cl %INC% /c tools\rule_check.cpp   /Fo:build\o_rule_check.obj   || exit /b 1
 cl %INC% /c tools\text_check.cpp   /Fo:build\o_text_check.obj   || exit /b 1
 cl %INC% /c tools\action_check.cpp /Fo:build\o_action_check.obj || exit /b 1
 cl %INC% /c tools\ui_check.cpp     /Fo:build\o_ui_check.obj     || exit /b 1
+cl %INC% /c tools\clock_check.cpp  /Fo:build\o_clock_check.obj  || exit /b 1
 
 echo [3/3] linking
 link /nologo build\o_rule_check.obj   %CORE% /OUT:build\rule_check.exe   || exit /b 1
 link /nologo build\o_text_check.obj   %CORE% /OUT:build\text_check.exe   || exit /b 1
 link /nologo build\o_action_check.obj %CORE% /OUT:build\action_check.exe || exit /b 1
 link /nologo build\o_ui_check.obj     %CORE% /OUT:build\ui_check.exe     || exit /b 1
+link /nologo build\o_clock_check.obj  %CORE% /OUT:build\clock_check.exe  || exit /b 1
 
 echo.
-echo done: build\rule_check.exe  build\text_check.exe  build\action_check.exe  build\ui_check.exe
+echo done: build\rule_check.exe  build\text_check.exe  build\action_check.exe  build\ui_check.exe  build\clock_check.exe
 endlocal
