@@ -1,7 +1,6 @@
 #include "clock/clock_view.h"
 
 #include "gfx/fonts/font16.h"
-#include "gfx/fonts/font32.h"
 #include "gfx/text.h"
 
 namespace timekeeper
@@ -21,9 +20,9 @@ namespace timekeeper
 
         gfx::TextParams params{};
         params.align = gfx::Align::center;
-        params.scale = 1;
+        params.scale = 2;
         params.color = 0xFFFF;
-        gfx::draw_text(frame, width, height, gfx::fonts::kFont32,
+        gfx::draw_text(frame, width, height, gfx::fonts::kFont16,
                        time, center, 2, params);
 
         params.scale = 1;

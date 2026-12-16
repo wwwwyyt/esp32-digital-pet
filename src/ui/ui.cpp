@@ -21,8 +21,8 @@ namespace ui
         constexpr std::uint16_t kNoticeBackground = 0x7800;
         constexpr std::uint16_t kScrollTrack = 0x4208;
 
-        constexpr int kNavHeight = 16;
-        constexpr int kRowHeight = 16;
+        constexpr int kNavHeight = 17;
+        constexpr int kRowHeight = 17;
         constexpr int kTextX = 6;
         constexpr int kBodyGap = 2;
         constexpr std::uint32_t kNoticeMs = 1800;

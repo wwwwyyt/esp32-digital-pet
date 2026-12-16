@@ -30,7 +30,7 @@ pio device monitor
 - 空闲游动：屏幕内随机选点、分段移动、自动朝向
 - HUD：UTF-8 文本、16px 字库、对齐与整数倍缩放
 - 方形视口：160×128 横屏内居中 128×128 显示区，其余为黑边
-- 联网时钟：SNTP 自动校时，宠物界面显示 32px 专用字库时间、16px 日期与星期
+- 联网时钟：SNTP 自动校时，宠物界面显示 32px 时间（16px 字库 2 倍）与 16px 日期/星期；主字库行高 17px
 - 4 键菜单界面：导航栏 + 列表，支持滚动与选中高亮
 - 宠物切换：鱼、虾
 - 手机配网：设备热点、屏幕二维码、移动端暗黑配网页
@@ -98,14 +98,12 @@ keys
 ## 资源生成
 
 ```bash
-python assets/font/gen_bitmap_font.py assets/font/chars_hud.txt -o assets/font/hud --font assets/font/wqy.bdf --preview
-python tools/font2c.py assets/font/hud --out src/gfx/fonts/font16 --name kFont16
-python assets/font/gen_bitmap_font.py assets/font/chars_time.txt -o assets/font/time --font assets/font/wqy-bitmap-song-16px-time.ttf --size 32 --no-ascii --preview
-python tools/font2c.py assets/font/time --out src/gfx/fonts/font32 --name kFont32 --line-height 32
+python assets/font/gen_bitmap_font.py assets/font/chars_hud.txt -o assets/font/hud --font assets/font/wqy-bitmap-song-16px-hud.ttf --size 18 --font-size 16 --preview
+python tools/font2c.py assets/font/hud --out src/gfx/fonts/font16 --name kFont16 --line-height 17
 python tools/mono2c.py assets/fish.png --width 160 --name fish
 ```
 
-32px 时间字库使用文泉驿点阵宋体（WenQuanYi Bitmap Song 16px）生成，仅包含数字、冒号和连字符。
+16px 主字库使用文泉驿点阵宋体（WenQuanYi Bitmap Song 16px）生成，行高 17px；宠物界面的时间使用该字库的 2 倍缩放。`wqy-bitmap-song-16px-hud.ttf` 是从完整字体提取的工程用字形子集。
 
 ## PC 端测试
 

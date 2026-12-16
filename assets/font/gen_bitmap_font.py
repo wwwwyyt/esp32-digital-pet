@@ -35,6 +35,8 @@ def parse_args(argv=None):
                         help="ttc / otc 字体集合中的索引，默认 0")
     parser.add_argument("--size", type=int, default=16,
                         help="每个全角字符格子的边长（像素），默认 16")
+    parser.add_argument("--font-size", type=int, default=None,
+                        help="TTF/OTF 的固定渲染字号；默认自动适配格子")
     parser.add_argument("--cols", type=int, default=16,
                         help="图集每行放多少个格子，默认 16")
     parser.add_argument("--threshold", type=int, default=128,
@@ -340,9 +342,18 @@ def main(argv=None):
     if is_bdf:
         atlas, records, rows = build_atlas_from_bdf(chars, args.font, args)
     else:
-        font, actual_size, max_ascent, max_descent = fit_font_to_cell(
-            chars, args.font, args.font_index, args.size
-        )
+        if args.font_size is not None:
+            if args.font_size < 1:
+                sys.exit("font-size 必须 >= 1")
+            font = ImageFont.truetype(args.font, args.font_size, index=args.font_index)
+            actual_size = args.font_size
+            max_ascent, max_descent = measure_vertical_extent(chars, font)
+        else:
+            font, actual_size, max_ascent, max_descent = fit_font_to_cell(
+                chars, args.font, args.font_index, args.size
+            )
+        if max_ascent + max_descent > args.size:
+            print(f"警告：固定字号 {actual_size}px 的上下伸 {max_ascent + max_descent:.1f}px 超过格子 {args.size}px，字形可能被裁切。")
         if args.baseline is None:
             args.baseline = max_ascent + (args.size - max_ascent - max_descent) / 2.0
         atlas, records, rows, baseline = build_atlas(chars, font, args)

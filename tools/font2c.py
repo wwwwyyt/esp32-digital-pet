@@ -37,7 +37,7 @@ def load_mask(png_path: str) -> Image.Image:
     return img.getchannel("A")
 
 
-def build(font_prefix: str, threshold: int):
+def build(font_prefix: str, threshold: int, wide_advance: int):
     csv_path = font_prefix + ".csv"
     png_path = font_prefix + "_white.png"
     for p in (csv_path, png_path):
@@ -88,7 +88,7 @@ def build(font_prefix: str, threshold: int):
 
 
             if eaw in WIDE_EAW:
-                advance = cw
+                advance = wide_advance
             else:
                 advance = max(MIN_ADVANCE, bw + 1) if has_ink else MIN_ADVANCE + 2
 
@@ -100,8 +100,9 @@ def build(font_prefix: str, threshold: int):
                 except ValueError:
                     font_advance = 0
                 if font_advance > 0:
-                    advance = font_advance
-                    bearing_x = int(round(bearing_x - (cw - advance) / 2.0))
+                    if eaw not in WIDE_EAW:
+                        advance = font_advance
+                    bearing_x = int(round(bearing_x - (cw - font_advance) / 2.0))
 
             records.append(
                 {
@@ -127,9 +128,12 @@ def main(argv=None):
     ap.add_argument("--name", default="kFont16", help="C 标识符名")
     ap.add_argument("--threshold", type=int, default=128, help="alpha 二值化阈值")
     ap.add_argument("--line-height", type=int, default=16, help="生成 Font 的行高，默认 16")
+    ap.add_argument("--wide-advance", type=int, default=16, help="全角字符的 advance，默认 16")
     args = ap.parse_args(argv)
 
-    records = build(args.font_prefix, args.threshold)
+    if args.wide_advance < 1:
+        sys.exit("wide-advance 必须 >= 1")
+    records = build(args.font_prefix, args.threshold, args.wide_advance)
     if not records:
         sys.exit("没有解析到任何字形")
 
