@@ -85,7 +85,7 @@ key forward|backward|confirm|back
 keys
 ```
 
-`keys` 会打印 `K1`–`K4` 的原始电平（高电平为 1）和当前识别极性，便于排查接线。按键在启动时会先采样一次，因此上电时已按住或刚接上线不会产生按键事件。
+`keys` 会打印当前识别极性、`K1`–`K4` 的原始电平（`raw`，高电平为 1）和消抖后的逻辑按下状态（`pressed`），便于排查接线。按键在启动时会先采样一次，因此上电时已按住或刚接上线不会产生按键事件。
 
 如果换成低电平有效的按键模块，在 `platformio.ini` 的 `build_flags` 中加入 `-DPET_BUTTON_ACTIVE_LOW=1`。
 

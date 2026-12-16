@@ -45,12 +45,16 @@ namespace console
 
             if (std::strcmp(command, "keys") == 0)
             {
-                Serial.printf("keys active=%s K1=%d K2=%d K3=%d K4=%d",
+                Serial.printf("keys active=%s raw K1=%d K2=%d K3=%d K4=%d pressed K1=%d K2=%d K3=%d K4=%d",
                               buttons.active_high() ? "high" : "low",
                               buttons.raw_high(input::Key::forward) ? 1 : 0,
                               buttons.raw_high(input::Key::backward) ? 1 : 0,
                               buttons.raw_high(input::Key::confirm) ? 1 : 0,
-                              buttons.raw_high(input::Key::back) ? 1 : 0);
+                              buttons.raw_high(input::Key::back) ? 1 : 0,
+                              buttons.held(input::Key::forward) ? 1 : 0,
+                              buttons.held(input::Key::backward) ? 1 : 0,
+                              buttons.held(input::Key::confirm) ? 1 : 0,
+                              buttons.held(input::Key::back) ? 1 : 0);
                 Serial.println();
                 return;
             }
