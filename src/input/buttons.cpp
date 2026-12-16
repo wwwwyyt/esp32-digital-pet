@@ -5,7 +5,7 @@
 #endif
 
 #ifndef PET_BUTTON_ACTIVE_LOW
-#define PET_BUTTON_ACTIVE_LOW 0
+#define PET_BUTTON_ACTIVE_LOW 1
 #endif
 
 namespace input
