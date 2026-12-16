@@ -137,11 +137,11 @@ namespace
     void capture(ui::Ui &screen, const char *out, const char *name,
                  std::vector<std::uint16_t> &frame)
     {
-        screen.draw(frame.data(), 160, 128);
+        screen.draw(frame.data(), 128, 128);
         expect(lit(frame) > 100, name);
         char path[512];
         std::snprintf(path, sizeof(path), "%s/%s.ppm", out, name);
-        write_ppm(path, frame, 160, 128);
+        write_ppm(path, frame, 128, 128);
     }
 }
 
@@ -180,7 +180,7 @@ int main(int argc, char **argv)
     screen.handle(input::Key::confirm);
     expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "宠物页确定键不改变屏幕");
 
-    std::vector<std::uint16_t> frame(160 * 128);
+    std::vector<std::uint16_t> frame(128 * 128);
 
     screen.handle(input::Key::back);
     expect(screen.visible(), "返回键打开菜单");
@@ -242,7 +242,7 @@ int main(int argc, char **argv)
     screen.handle(input::Key::confirm);
     expect(host.connects == 1, "缺少密码时不应发起连接");
     screen.tick(2000);
-    screen.draw(frame.data(), 160, 128);
+    screen.draw(frame.data(), 128, 128);
 
     screen.handle(input::Key::back);
     screen.handle(input::Key::back);

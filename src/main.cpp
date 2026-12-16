@@ -144,8 +144,8 @@ namespace
     void configure_pet(entity::Fish &pet, const gfx::MonoImage &image,
                        std::uint16_t color, float scale)
     {
-        const int width = tft_screen.width();
-        const int height = tft_screen.height();
+        const int width = tft_screen.view_width();
+        const int height = tft_screen.view_height();
 
         pet.set_bounds(width, height);
         pet.set_image(image);
@@ -169,7 +169,7 @@ void setup()
     buttons.begin();
     tft_screen.init(1);
 
-    stage.begin(tft_screen.width(), tft_screen.height());
+    stage.begin(tft_screen.view_width(), tft_screen.view_height());
 
     configure_pet(pets[0], gfx::images::kFish, 0x471F, 0.55f);
     configure_pet(pets[1], gfx::images::kShrimp, 0xFD20, 0.60f);
