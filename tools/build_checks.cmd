@@ -21,13 +21,14 @@ cl %INC% /c src\gfx\sprite.cpp         /Fo:build\o_sprite.obj     || exit /b 1
 cl %INC% /c src\gfx\text.cpp           /Fo:build\o_text.obj       || exit /b 1
 cl %INC% /c src\gfx\transform.cpp      /Fo:build\o_transform.obj  || exit /b 1
 cl %INC% /c src\gfx\fonts\font16.cpp   /Fo:build\o_font16.obj     || exit /b 1
+cl %INC% /c src\gfx\fonts\font32.cpp   /Fo:build\o_font32.obj     || exit /b 1
 cl %INC% /c src\gfx\images\fish.cpp    /Fo:build\o_img_fish.obj   || exit /b 1
 cl %INC% /c src\hal\random.cpp         /Fo:build\o_random.obj     || exit /b 1
 cl %INC% /c src\hud\hud.cpp            /Fo:build\o_hud.obj        || exit /b 1
 cl %INC% /c src\ui\ui.cpp              /Fo:build\o_ui.obj         || exit /b 1
 cl %INC% /c tools\qrcode_host.cpp      /Fo:build\o_qrcode_host.obj || exit /b 1
 
-set CORE=build\o_date_time.obj build\o_clock.obj build\o_clock_view.obj build\o_action.obj build\o_entity_fish.obj build\o_rules.obj build\o_stage.obj build\o_blit.obj build\o_ease.obj build\o_font.obj build\o_sprite.obj build\o_text.obj build\o_transform.obj build\o_font16.obj build\o_img_fish.obj build\o_random.obj build\o_hud.obj build\o_ui.obj build\o_qrcode_host.obj
+set CORE=build\o_date_time.obj build\o_clock.obj build\o_clock_view.obj build\o_action.obj build\o_entity_fish.obj build\o_rules.obj build\o_stage.obj build\o_blit.obj build\o_ease.obj build\o_font.obj build\o_sprite.obj build\o_text.obj build\o_transform.obj build\o_font16.obj build\o_font32.obj build\o_img_fish.obj build\o_random.obj build\o_hud.obj build\o_ui.obj build\o_qrcode_host.obj
 
 echo [2/3] compiling check tools
 cl %INC% /c tools\rule_check.cpp   /Fo:build\o_rule_check.obj   || exit /b 1

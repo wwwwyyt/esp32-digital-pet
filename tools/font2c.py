@@ -92,12 +92,23 @@ def build(font_prefix: str, threshold: int):
             else:
                 advance = max(MIN_ADVANCE, bw + 1) if has_ink else MIN_ADVANCE + 2
 
+            bearing_x = x0 if has_ink else 0
+            advance_field = row.get("advance", "")
+            if advance_field:
+                try:
+                    font_advance = int(round(float(advance_field)))
+                except ValueError:
+                    font_advance = 0
+                if font_advance > 0:
+                    advance = font_advance
+                    bearing_x = int(round(bearing_x - (cw - advance) / 2.0))
+
             records.append(
                 {
                     "cp": cp,
                     "w": bw,
                     "h": bh,
-                    "bx": x0 if has_ink else 0,
+                    "bx": bearing_x,
                     "by": y0 if has_ink else 0,
                     "adv": advance,
                     "bits": pack_bits(rows, bw, bh) if has_ink else b"",
@@ -115,6 +126,7 @@ def main(argv=None):
     ap.add_argument("--out", default="src/gfx/fonts/font16", help="输出文件前缀")
     ap.add_argument("--name", default="kFont16", help="C 标识符名")
     ap.add_argument("--threshold", type=int, default=128, help="alpha 二值化阈值")
+    ap.add_argument("--line-height", type=int, default=16, help="生成 Font 的行高，默认 16")
     args = ap.parse_args(argv)
 
     records = build(args.font_prefix, args.threshold)
@@ -128,7 +140,9 @@ def main(argv=None):
         offsets.append(len(blob))
         blob += r["bits"]
 
-    line_height = 16
+    line_height = args.line_height
+    if line_height < 1:
+        sys.exit("line-height 必须 >= 1")
     out_dir = os.path.dirname(args.out)
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)

@@ -166,6 +166,11 @@ def build_atlas(chars, font, args):
         glyph = render_glyph(ch, font, cell, baseline, args.threshold)
         atlas.paste(glyph, (px, py))
 
+        try:
+            advance = int(round(font.getlength(ch)))
+        except Exception:
+            advance = 0
+
         records.append({
             "index": i,
             "char": ch,
@@ -177,6 +182,7 @@ def build_atlas(chars, font, args):
             "row": row,
             "width": cell,
             "height": cell,
+            "advance": advance,
         })
 
     return atlas, records, rows, baseline
