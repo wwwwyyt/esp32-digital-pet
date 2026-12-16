@@ -117,6 +117,7 @@ build\text_check.exe build
 build\ui_check.exe build
 build\clock_check.exe
 build\clock_view_check.exe build/clock_pet.ppm
+build\font_preview.exe build/font_preview.ppm
 ```
 
 `build/ui_*.ppm` 是配网页、菜单、网络页与扫描列表的渲染输出；`build/clock_pet.ppm` 是宠物界面叠加时钟的渲染输出。

@@ -36,6 +36,7 @@ cl %INC% /c tools\action_check.cpp /Fo:build\o_action_check.obj || exit /b 1
 cl %INC% /c tools\ui_check.cpp     /Fo:build\o_ui_check.obj     || exit /b 1
 cl %INC% /c tools\clock_check.cpp  /Fo:build\o_clock_check.obj  || exit /b 1
 cl %INC% /c tools\clock_view_check.cpp /Fo:build\o_clock_view_check.obj || exit /b 1
+cl %INC% /c tools\font_preview.cpp /Fo:build\o_font_preview.obj || exit /b 1
 
 echo [3/3] linking
 link /nologo build\o_rule_check.obj   %CORE% /OUT:build\rule_check.exe   || exit /b 1
@@ -44,7 +45,8 @@ link /nologo build\o_action_check.obj %CORE% /OUT:build\action_check.exe || exit
 link /nologo build\o_ui_check.obj     %CORE% /OUT:build\ui_check.exe     || exit /b 1
 link /nologo build\o_clock_check.obj  %CORE% /OUT:build\clock_check.exe  || exit /b 1
 link /nologo build\o_clock_view_check.obj %CORE% /OUT:build\clock_view_check.exe || exit /b 1
+link /nologo build\o_font_preview.obj %CORE% /OUT:build\font_preview.exe || exit /b 1
 
 echo.
-echo done: build\rule_check.exe  build\text_check.exe  build\action_check.exe  build\ui_check.exe  build\clock_check.exe  build\clock_view_check.exe
+echo done: build\rule_check.exe  build\text_check.exe  build\action_check.exe  build\ui_check.exe  build\clock_check.exe  build\clock_view_check.exe  build\font_preview.exe
 endlocal
