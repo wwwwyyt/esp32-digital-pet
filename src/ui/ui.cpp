@@ -125,7 +125,7 @@ namespace ui
     void Ui::begin(Host &host) noexcept
     {
         host_ = &host;
-        screen_ = Screen::setup;
+        screen_ = Screen::hidden;
         item_ = 0;
         notice_ = Notice::none;
         notice_ms_ = 0;

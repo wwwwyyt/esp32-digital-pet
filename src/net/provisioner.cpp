@@ -116,9 +116,29 @@ namespace net
     {
         wifi_ = &wifi;
         panel_ = &panel;
-        if (ap_)
-            return;
-        start_ap();
+        start_web();
+    }
+
+    void Provisioner::start_web() noexcept
+    {
+        if (!handlers_ready_)
+        {
+            server_.on("/", HTTP_GET, [this]() { handle_root(); });
+            server_.on("/save", HTTP_POST, [this]() { handle_save(); });
+            server_.on("/status", HTTP_GET, [this]() { handle_status(); });
+            server_.on("/scan", HTTP_GET, [this]() { handle_scan(); });
+            server_.on("/panel", HTTP_GET, [this]() { handle_panel(); });
+            server_.on("/api/state", HTTP_GET, [this]() { handle_state(); });
+            server_.on("/api/key", HTTP_POST, [this]() { handle_key(); });
+            server_.onNotFound([this]() { handle_not_found(); });
+            handlers_ready_ = true;
+        }
+
+        if (!server_started_)
+        {
+            server_.begin();
+            server_started_ = true;
+        }
     }
 
     void Provisioner::update(std::uint32_t now_ms) noexcept
@@ -213,6 +233,10 @@ namespace net
 
     void Provisioner::start_ap() noexcept
     {
+        start_web();
+        if (ap_)
+            return;
+
         WiFi.setAutoReconnect(false);
         if (wifi_ != nullptr)
             wifi_->disconnect();
@@ -238,25 +262,6 @@ namespace net
         Serial.printf("provision ap %s ip %s", ssid_, ip_); Serial.println();
 
         dns_.start(53, "*", address);
-
-        if (!handlers_ready_)
-        {
-            server_.on("/", HTTP_GET, [this]() { handle_root(); });
-            server_.on("/save", HTTP_POST, [this]() { handle_save(); });
-            server_.on("/status", HTTP_GET, [this]() { handle_status(); });
-            server_.on("/scan", HTTP_GET, [this]() { handle_scan(); });
-            server_.on("/panel", HTTP_GET, [this]() { handle_panel(); });
-            server_.on("/api/state", HTTP_GET, [this]() { handle_state(); });
-            server_.on("/api/key", HTTP_POST, [this]() { handle_key(); });
-            server_.onNotFound([this]() { handle_not_found(); });
-            handlers_ready_ = true;
-        }
-
-        if (!server_started_)
-        {
-            server_.begin();
-            server_started_ = true;
-        }
 
         ap_ = true;
         submitted_ = false;

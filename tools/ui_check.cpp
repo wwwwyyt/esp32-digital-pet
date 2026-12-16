@@ -157,30 +157,19 @@ int main(int argc, char **argv)
     ui::Ui screen;
     screen.begin(host);
 
-    expect(screen.visible(), "默认进入设置界面");
+    expect(!screen.visible(), "默认进入宠物界面");
     {
         const ui::Snapshot snap = screen.snapshot();
-        expect(std::strcmp(snap.screen, "setup") == 0, "快照应标记配网页");
-        expect(snap.visible && snap.count == 0, "配网页无列表项");
+        expect(std::strcmp(snap.screen, "pet") == 0, "快照应标记宠物页");
+        expect(!snap.visible, "默认宠物页不可见 UI");
     }
 
     screen.handle(input::Key::forward);
     screen.handle(input::Key::backward);
-    expect(std::strcmp(screen.snapshot().screen, "setup") == 0, "配网页前进后退不改变屏幕");
+    screen.handle(input::Key::confirm);
+    expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "宠物页前进后退确定不改变屏幕");
 
     std::vector<std::uint16_t> frame(160 * 128);
-    capture(screen, out, "ui_setup", frame);
-
-    screen.handle(input::Key::back);
-    expect(!screen.visible(), "返回键离开设置界面");
-    expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "快照应标记宠物页");
-
-    screen.handle(input::Key::forward);
-    screen.handle(input::Key::backward);
-    expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "宠物页前进后退不改变屏幕");
-
-    screen.handle(input::Key::confirm);
-    expect(std::strcmp(screen.snapshot().screen, "pet") == 0, "宠物页确定键不进入菜单");
 
     screen.handle(input::Key::back);
     expect(screen.visible(), "返回键打开菜单");
@@ -255,6 +244,12 @@ int main(int argc, char **argv)
     screen.handle(input::Key::confirm);
     expect(host.provisioning_starts == 1, "手机配网项应启动热点");
     expect(screen.visible(), "手机配网进入设置界面");
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.screen, "setup") == 0, "快照应标记配网页");
+        expect(snap.visible && snap.count == 0, "配网页无列表项");
+    }
+    capture(screen, out, "ui_setup", frame);
 
     screen.handle(input::Key::back);
     expect(!screen.visible(), "设置界面可返回宠物");

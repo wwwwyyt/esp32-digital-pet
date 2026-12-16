@@ -34,6 +34,7 @@ namespace net
         };
 
         void begin(WifiManager &wifi, PanelSource &panel) noexcept;
+        void start_ap() noexcept;
         void update(std::uint32_t now_ms) noexcept;
         void stop() noexcept;
 
@@ -57,7 +58,7 @@ namespace net
         static constexpr std::uint8_t kMaxScan = 12;
         static constexpr std::uint32_t kTimeoutMs = 300000;
 
-        void start_ap() noexcept;
+        void start_web() noexcept;
         void stop_ap() noexcept;
         void refresh_scan() noexcept;
         void handle_root() noexcept;

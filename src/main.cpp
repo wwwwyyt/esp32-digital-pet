@@ -115,7 +115,7 @@ namespace
         const char *provision_qr() const override { return provisioner.qr_text(); }
         const char *provision_url() const override { return provisioner.url(); }
         const char *provision_ip() const override { return provisioner.station_ip(); }
-        void start_provisioning() override { provisioner.begin(wifi, *this); }
+        void start_provisioning() override { provisioner.start_ap(); }
         void stop_provisioning() override { provisioner.stop(); }
 
         void inject(input::Key key) override { buttons.inject(key); }
