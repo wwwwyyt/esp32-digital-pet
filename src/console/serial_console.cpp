@@ -67,7 +67,7 @@ namespace console
 
             if (std::strcmp(command, "wifi") != 0)
             {
-                Serial.println("key forward|backward|confirm|back | keys | wifi <ssid> [pass] | wifi on|off | status");
+                Serial.println("key forward|backward|confirm|back|long | keys | wifi <ssid> [pass] | wifi on|off | status");
                 return;
             }
 

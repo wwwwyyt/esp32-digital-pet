@@ -46,7 +46,9 @@ namespace input
             buttons_[i].key = kKeys[i];
             buttons_[i].raw = false;
             buttons_[i].stable = false;
+            buttons_[i].long_fired = false;
             buttons_[i].changed_ms = 0;
+            buttons_[i].press_ms = 0;
         }
 
         initialized_ = false;
@@ -65,6 +67,8 @@ namespace input
                 buttons_[i].raw = pressed;
                 buttons_[i].stable = pressed;
                 buttons_[i].changed_ms = now_ms;
+                buttons_[i].press_ms = now_ms;
+                buttons_[i].long_fired = pressed && buttons_[i].key == Key::confirm;
             }
             initialized_ = true;
             return;
@@ -80,6 +84,13 @@ namespace input
                 b.changed_ms = now_ms;
             }
 
+            if (b.key == Key::confirm && b.stable && b.raw && !b.long_fired &&
+                now_ms - b.press_ms >= kLongPressMs)
+            {
+                b.long_fired = true;
+                push(Key::confirm_long);
+            }
+
             if (b.raw == b.stable)
                 continue;
             if (now_ms - b.changed_ms < kDebounceMs)
@@ -87,7 +98,23 @@ namespace input
 
             b.stable = b.raw;
             if (b.stable)
-                push(b.key);
+            {
+                if (b.key == Key::confirm)
+                {
+                    b.press_ms = now_ms;
+                    b.long_fired = false;
+                }
+                else
+                {
+                    push(b.key);
+                }
+            }
+            else
+            {
+                if (b.key == Key::confirm && !b.long_fired)
+                    push(b.key);
+                b.long_fired = false;
+            }
         }
     }
 

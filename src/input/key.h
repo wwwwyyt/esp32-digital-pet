@@ -12,6 +12,7 @@ namespace input
         backward,
         confirm,
         back,
+        confirm_long,
     };
 
     [[nodiscard]] inline Key key_from_name(const char *name) noexcept
@@ -26,6 +27,8 @@ namespace input
             return Key::confirm;
         if (std::strcmp(name, "back") == 0)
             return Key::back;
+        if (std::strcmp(name, "long") == 0 || std::strcmp(name, "confirm_long") == 0)
+            return Key::confirm_long;
         return Key::none;
     }
 }

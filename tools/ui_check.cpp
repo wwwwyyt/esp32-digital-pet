@@ -150,6 +150,7 @@ int main(int argc, char **argv)
     expect(input::key_from_name("confirm") == input::Key::confirm, "确定入参映射");
     expect(input::key_from_name("back") == input::Key::back, "返回入参映射");
     expect(input::key_from_name("ok") == input::Key::confirm, "ok 别名映射");
+    expect(input::key_from_name("long") == input::Key::confirm_long, "长按入参映射");
     expect(input::key_from_name("unknown") == input::Key::none, "未知键应返回 none");
 
     FakeHost host;

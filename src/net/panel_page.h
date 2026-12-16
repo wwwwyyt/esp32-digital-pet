@@ -216,6 +216,7 @@ static const char kPanelPage[] PROGMEM = R"HTML(<!doctype html>
             font: 500 20px/1 Roboto, system-ui, -apple-system, sans-serif;
             cursor: pointer;
             user-select: none;
+            -webkit-touch-callout: none;
             touch-action: manipulation;
         }
 
@@ -302,7 +303,7 @@ static const char kPanelPage[] PROGMEM = R"HTML(<!doctype html>
             <button class="key back" type="button" data-key="back" aria-label="返回">返回</button>
         </div>
 
-        <p class="hint">配网热点下访问 192.168.4.1/panel；联网后访问 pet.local/panel。</p>
+        <p class="hint">配网热点下访问 192.168.4.1/panel；联网后访问 pet.local/panel。长按“确定”可上下镜像屏幕。</p>
     </main>
 
     <script>
@@ -389,9 +390,52 @@ static const char kPanelPage[] PROGMEM = R"HTML(<!doctype html>
                 setTimeout(refresh, 60);
             };
 
-            keys.forEach(button => {
+            const confirmButton = keys.find(button => button.dataset.key === 'confirm');
+            keys.filter(button => button !== confirmButton).forEach(button => {
                 button.addEventListener('click', () => press(button.dataset.key));
             });
+
+            if (confirmButton) {
+                let longTimer = 0;
+                let longFired = false;
+                let confirming = false;
+
+                const cancelLong = () => {
+                    if (longTimer) {
+                        clearTimeout(longTimer);
+                        longTimer = 0;
+                    }
+                };
+
+                const finishConfirm = () => {
+                    if (!confirming) return;
+                    confirming = false;
+                    cancelLong();
+                    if (!longFired) press('confirm');
+                    longFired = false;
+                };
+
+                confirmButton.addEventListener('pointerdown', event => {
+                    event.preventDefault();
+                    confirming = true;
+                    longFired = false;
+                    cancelLong();
+                    longTimer = setTimeout(() => {
+                        longTimer = 0;
+                        longFired = true;
+                        press('long');
+                    }, 800);
+                });
+
+                window.addEventListener('pointerup', finishConfirm);
+                window.addEventListener('pointercancel', () => {
+                    if (!confirming) return;
+                    confirming = false;
+                    cancelLong();
+                    longFired = false;
+                });
+                confirmButton.addEventListener('contextmenu', event => event.preventDefault());
+            }
 
             window.addEventListener('keydown', event => {
                 const map = {

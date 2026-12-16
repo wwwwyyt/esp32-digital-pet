@@ -123,6 +123,22 @@ namespace
     } pet_host;
 
     constexpr int kBandRows = 16;
+    bool mirror_vertical = false;
+
+    void flip_vertical(std::uint16_t *frame, int width, int height) noexcept
+    {
+        for (int y = 0; y < height / 2; ++y)
+        {
+            std::uint16_t *top = frame + y * width;
+            std::uint16_t *bottom = frame + (height - 1 - y) * width;
+            for (int x = 0; x < width; ++x)
+            {
+                const std::uint16_t pixel = top[x];
+                top[x] = bottom[x];
+                bottom[x] = pixel;
+            }
+        }
+    }
 
     void configure_pet(entity::Fish &pet, const gfx::MonoImage &image,
                        std::uint16_t color, float scale)
@@ -187,7 +203,14 @@ void loop()
 
     input::Key key = input::Key::none;
     while (buttons.pop(key))
+    {
+        if (key == input::Key::confirm_long)
+        {
+            mirror_vertical = !mirror_vertical;
+            continue;
+        }
         ui_app.handle(key);
+    }
 
     wifi.update(now);
     provisioner.update(now);
@@ -203,6 +226,9 @@ void loop()
         stage.draw();
         overlay.draw(stage.mutable_frame(), stage.width(), stage.height());
     }
+
+    if (mirror_vertical)
+        flip_vertical(stage.mutable_frame(), stage.width(), stage.height());
 
     const int screen_h = stage.height();
     for (int y = 0; y < screen_h; y += kBandRows)

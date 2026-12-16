@@ -26,11 +26,14 @@ namespace input
             Key key;
             bool raw;
             bool stable;
+            bool long_fired;
             std::uint32_t changed_ms;
+            std::uint32_t press_ms;
         };
 
         static constexpr std::uint8_t kCount = 4;
         static constexpr std::uint32_t kDebounceMs = 20;
+        static constexpr std::uint32_t kLongPressMs = 800;
 
         Button buttons_[kCount]{};
         Key queue_[kQueueCapacity]{};
