@@ -100,12 +100,12 @@ keys
 ```bash
 python assets/font/gen_bitmap_font.py assets/font/chars_hud.txt -o assets/font/hud --font assets/font/wqy.bdf --preview
 python tools/font2c.py assets/font/hud --out src/gfx/fonts/font16 --name kFont16
-python assets/font/gen_bitmap_font.py assets/font/chars_time.txt -o assets/font/time --font assets/font/Final-Frontier.ttf --size 32 --no-ascii --preview
+python assets/font/gen_bitmap_font.py assets/font/chars_time.txt -o assets/font/time --font assets/font/wqy-bitmap-song-16px-time.ttf --size 32 --no-ascii --preview
 python tools/font2c.py assets/font/time --out src/gfx/fonts/font32 --name kFont32 --line-height 32
 python tools/mono2c.py assets/fish.png --width 160 --name fish
 ```
 
-32px 时间字库使用 Final Frontier 字体（Allen R. Walden）生成。
+32px 时间字库使用文泉驿点阵宋体（WenQuanYi Bitmap Song 16px）生成，仅包含数字、冒号和连字符。
 
 ## PC 端测试
 
