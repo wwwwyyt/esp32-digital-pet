@@ -13,7 +13,7 @@ namespace input
     namespace
     {
         constexpr std::uint8_t kPins[4] = {0, 2, 4, 20};
-        constexpr Key kKeys[4] = {Key::forward, Key::backward, Key::confirm, Key::back};
+        constexpr Key kKeys[4] = {Key::confirm, Key::backward, Key::forward, Key::back};
         constexpr bool kActiveLow = PET_BUTTON_ACTIVE_LOW != 0;
 
         inline bool pin_high(std::uint8_t pin) noexcept
@@ -108,24 +108,18 @@ namespace input
         push(key);
     }
 
-    bool Buttons::held(Key key) const noexcept
+    bool Buttons::raw_high_at(std::uint8_t index) const noexcept
     {
-        for (std::uint8_t i = 0; i < kCount; ++i)
-        {
-            if (buttons_[i].key == key)
-                return buttons_[i].stable;
-        }
-        return false;
+        if (index >= kCount)
+            return false;
+        return pin_high(buttons_[index].pin);
     }
 
-    bool Buttons::raw_high(Key key) const noexcept
+    bool Buttons::pressed_at(std::uint8_t index) const noexcept
     {
-        for (std::uint8_t i = 0; i < kCount; ++i)
-        {
-            if (buttons_[i].key == key)
-                return pin_high(buttons_[i].pin);
-        }
-        return false;
+        if (index >= kCount)
+            return false;
+        return buttons_[index].stable;
     }
 
     bool Buttons::active_high() const noexcept
