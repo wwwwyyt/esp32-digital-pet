@@ -13,7 +13,7 @@ namespace input
     namespace
     {
         constexpr std::uint8_t kPins[4] = {0, 2, 4, 20};
-        constexpr Key kKeys[4] = {Key::confirm, Key::backward, Key::forward, Key::back};
+        constexpr Key kKeys[4] = {Key::confirm, Key::forward, Key::backward, Key::back};
         constexpr bool kActiveLow = PET_BUTTON_ACTIVE_LOW != 0;
 
         inline bool pin_high(std::uint8_t pin) noexcept
