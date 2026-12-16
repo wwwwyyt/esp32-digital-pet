@@ -30,6 +30,7 @@ pio device monitor
 - 空闲游动：屏幕内随机选点、分段移动、自动朝向
 - HUD：UTF-8 文本、16px 字库、对齐与整数倍缩放
 - 方形视口：160×128 横屏内居中 128×128 显示区，其余为黑边
+- 联网时钟：SNTP 自动校时，宠物界面显示 32px 时间、16px 日期与星期
 - 4 键菜单界面：导航栏 + 列表，支持滚动与选中高亮
 - 宠物切换：鱼、虾
 - 手机配网：设备热点、屏幕二维码、移动端暗黑配网页
@@ -112,8 +113,10 @@ build\rule_check.exe
 build\action_check.exe
 build\text_check.exe build
 build\ui_check.exe build
+build\clock_check.exe
+build\clock_view_check.exe build/clock_pet.ppm
 ```
 
-`build/ui_*.ppm` 是配网页、菜单、网络页与扫描列表的渲染输出。
+`build/ui_*.ppm` 是配网页、菜单、网络页与扫描列表的渲染输出；`build/clock_pet.ppm` 是宠物界面叠加时钟的渲染输出。
 
 `src/effect` 与 `src/sky` 为早期实验代码，不参与编译。

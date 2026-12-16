@@ -150,9 +150,14 @@ namespace gfx::fonts
 
     glyph_rows = []
     for r, off in zip(records, offsets):
+        label = r["char"]
+        if label == " ":
+            label = "space"
+        elif label == "\\":
+            label = "backslash"
         glyph_rows.append(
             f"        {{0x{r['cp']:04X}, {off}, {r['w']}, {r['h']}, "
-            f"{r['bx']}, {r['by']}, {r['adv']}}}, // {r['char']}"
+            f"{r['bx']}, {r['by']}, {r['adv']}}}, // {label}"
         )
 
     source = f"""// 由 tools/font2c.py 生成，请勿手改。

@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "clock/clock.h"
+#include "clock/clock_view.h"
 #include "console/serial_console.h"
 #include "entity/fish.h"
 #include "entity/stage.h"
@@ -30,6 +32,7 @@ namespace
     input::Buttons buttons;
     net::WifiManager wifi;
     net::Provisioner provisioner;
+    timekeeper::Clock time_clock;
     entity::Fish pets[2];
     std::uint8_t active_pet = 0;
 
@@ -175,12 +178,13 @@ void setup()
     configure_pet(pets[1], gfx::images::kShrimp, 0xFD20, 0.60f);
     stage.activate(&pets[active_pet]);
 
-    overlay.set_position(4, 4);
+    overlay.set_position(4, stage.height() - 20);
     overlay.set_color(0xFFFF);
     overlay.set_text("空闲");
 
     ui_app.begin(pet_host);
     wifi.begin();
+    time_clock.begin();
     provisioner.begin(wifi, pet_host);
 
     Serial.printf("init complete %dx%d, fish %dx%d shrimp %dx%d\n",
@@ -214,6 +218,7 @@ void loop()
     }
 
     wifi.update(now);
+    time_clock.update(wifi.link() == net::Link::online);
     provisioner.update(now);
 
     if (ui_app.visible())
@@ -225,6 +230,8 @@ void loop()
     {
         stage.update(now);
         stage.draw();
+        timekeeper::draw_clock(stage.mutable_frame(), stage.width(), stage.height(),
+                               time_clock.now());
         overlay.draw(stage.mutable_frame(), stage.width(), stage.height());
     }
 
