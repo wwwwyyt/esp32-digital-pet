@@ -36,8 +36,8 @@ int main(int argc, char **argv)
 
     const char *lines[] = {
         "0123456789",
-        "2026-12-16 19:41",
-        "HP 88/100",
+        "2026-12-16",
+        "19:41 88/100",
         "空闲 游动 时间",
         "ABCDEFGHIJ",
         "abcdefghij",

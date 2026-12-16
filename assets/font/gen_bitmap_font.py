@@ -200,6 +200,7 @@ def parse_bdf(path):
         if lines[i].startswith("STARTCHAR"):
             encoding = None
             bbx = None
+            dwidth = None
             rows = []
             i += 1
             while i < len(lines) and not lines[i].startswith("ENDCHAR"):
@@ -209,6 +210,10 @@ def parse_bdf(path):
                 elif l.startswith("BBX"):
                     parts = l.split()
                     bbx = tuple(int(x) for x in parts[1:5])
+                elif l.startswith("DWIDTH"):
+                    parts = l.split()
+                    if len(parts) > 1:
+                        dwidth = int(parts[1])
                 elif l.startswith("BITMAP"):
                     i += 1
                     while i < len(lines) and not lines[i].startswith("ENDCHAR"):
@@ -224,7 +229,7 @@ def parse_bdf(path):
                     break
                 i += 1
             if encoding is not None and encoding >= 0 and bbx is not None:
-                glyphs[encoding] = (*bbx, rows)
+                glyphs[encoding] = (*bbx, rows, dwidth)
         i += 1
     return glyphs
 
@@ -258,7 +263,7 @@ def build_atlas_from_bdf(chars, bdf_path, args):
 
         cp = ord(ch)
         if cp in glyphs:
-            gw, gh, gx, gy, bmp = glyphs[cp]
+            gw, gh, gx, gy, bmp, advance = glyphs[cp]
 
             ox = (cell - gw) // 2
             oy = (cell - gh) // 2
@@ -269,8 +274,11 @@ def build_atlas_from_bdf(chars, bdf_path, args):
                         y = py + oy + ry
                         if 0 <= x < atlas.width and 0 <= y < atlas.height:
                             atlas.putpixel((x, y), 255)
+            if advance is None:
+                advance = 0
         else:
             missing.append(ch)
+            advance = 0
 
         records.append({
             "index": i,
@@ -283,6 +291,7 @@ def build_atlas_from_bdf(chars, bdf_path, args):
             "row": row,
             "width": cell,
             "height": cell,
+            "advance": advance,
         })
 
     if missing:
