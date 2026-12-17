@@ -21,7 +21,7 @@ namespace
     class FakeHost final : public ui::Host
     {
     public:
-        std::uint8_t pet_count() const override { return 2; }
+        std::uint8_t pet_count() const override { return 3; }
         std::uint8_t current_pet() const override
         {
             return selected < 0 ? 0 : static_cast<std::uint8_t>(selected);
@@ -29,7 +29,11 @@ namespace
 
         const char *pet_name(std::uint8_t index) const override
         {
-            return index == 1 ? "虾" : "鱼";
+            if (index == 1)
+                return "虾";
+            if (index == 2)
+                return "sacabam";
+            return "鱼";
         }
 
         void select_pet(std::uint8_t index) override { selected = index; }
@@ -207,8 +211,16 @@ int main(int argc, char **argv)
     expect(host.selected == 1, "前进键切换到下一只宠物");
     expect(std::strcmp(screen.snapshot().pet, "虾") == 0, "快照应更新当前宠物");
 
+    screen.handle(input::Key::forward);
+    expect(host.selected == 2, "前进键继续切换到第三只宠物");
+    expect(std::strcmp(screen.snapshot().pet, "sacabam") == 0, "快照应显示 sacabam");
+
     screen.handle(input::Key::backward);
-    expect(host.selected == 0, "后退键切换到上一只宠物");
+    expect(host.selected == 1, "后退键回到第二只宠物");
+    expect(std::strcmp(screen.snapshot().pet, "虾") == 0, "快照应回到虾");
+
+    screen.handle(input::Key::backward);
+    expect(host.selected == 0, "后退键再回到第一只宠物");
     expect(std::strcmp(screen.snapshot().pet, "鱼") == 0, "快照应切回鱼");
 
     screen.handle(input::Key::confirm);

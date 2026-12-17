@@ -33,7 +33,7 @@ pio device monitor
 - 联网时钟：SNTP 自动校时，宠物界面显示 32px 时间（16px 字库 2 倍）与 16px 日期/星期
 - 时间配置：菜单中可切换自动校时、时区（UTC-12 到 UTC+14）与手动校时
 - 4 键菜单界面：导航栏 + 列表，支持滚动与选中高亮
-- 宠物切换：鱼、虾
+- 宠物切换：鱼、虾、sacabam
 - 手机配网：设备热点、屏幕二维码、移动端暗黑配网页
 - 网页操纵面板：四键（前进/后退/确定/返回）+ 当前界面状态镜像，配网热点和家庭 WiFi 都可访问
 - WiFi：扫描、连接、断开、状态显示，凭据保存到 NVS
@@ -51,7 +51,7 @@ pio device monitor
 
 “手动校时”页显示年/月/日/时/分五行：前进/后退调整当前字段，确定进入下一字段，在“分”上按确定保存并返回时间页；返回键取消。手动时间写入系统时钟，重启后不保留；自动校时开启且联网时，SNTP 仍可能覆盖手动时间。
 
-- 宠物：鱼、虾
+- 宠物：鱼、虾、sacabam
 - 网络：手机配网、扫描网络、断开连接、串口配网
 - 时间：自动校时开关、时区选择、手动校时
 
@@ -107,6 +107,7 @@ keys
 python assets/font/gen_bitmap_font.py assets/font/chars_hud.txt -o assets/font/hud --font assets/font/wqy-unibit-hud.bdf --preview
 python tools/font2c.py assets/font/hud --out src/gfx/fonts/font16 --name kFont16 --line-height 16
 python tools/mono2c.py assets/fish.png --width 160 --name fish
+python tools/mono2c.py assets/sacabam.png --name sacabam
 ```
 
 16px 主字库使用文泉驿 Unibit（WenQuanYi Unibit）16px BDF 生成；宠物界面的时间使用该字库的 2 倍缩放。`wqy-unibit-hud.bdf` 是从完整字体提取的工程用字形子集。

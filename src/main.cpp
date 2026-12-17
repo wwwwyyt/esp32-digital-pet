@@ -9,6 +9,7 @@
 #include "entity/stage.h"
 #include "gfx/images/fish.h"
 #include "gfx/images/shrimp.h"
+#include "gfx/images/sacabam.h"
 #include "hal/esp32_pin.h"
 #include "hal/time.h"
 #include "hud/hud.h"
@@ -33,7 +34,7 @@ namespace
     net::WifiManager wifi;
     net::Provisioner provisioner;
     timekeeper::Clock time_clock;
-    entity::Fish pets[2];
+    entity::Fish pets[3];
     std::uint8_t active_pet = 0;
 
     ui::Ui ui_app;
@@ -41,17 +42,21 @@ namespace
     class PetHost final : public ui::Host, public net::PanelSource
     {
     public:
-        std::uint8_t pet_count() const override { return 2; }
+        std::uint8_t pet_count() const override { return 3; }
         std::uint8_t current_pet() const override { return active_pet; }
 
         const char *pet_name(std::uint8_t index) const override
         {
-            return index == 1 ? "虾" : "鱼";
+            if (index == 1)
+                return "虾";
+            if (index == 2)
+                return "sacabam";
+            return "鱼";
         }
 
         void select_pet(std::uint8_t index) override
         {
-            if (index >= 2)
+            if (index >= 3)
                 return;
             active_pet = index;
             stage.activate(&pets[index]);
@@ -186,6 +191,7 @@ void setup()
 
     configure_pet(pets[0], gfx::images::kFish, 0x471F, 0.55f);
     configure_pet(pets[1], gfx::images::kShrimp, 0xFD20, 0.60f);
+    configure_pet(pets[2], gfx::images::kSacabam, 0xFFFF, 1.0f);
     stage.activate(&pets[active_pet]);
 
     overlay.set_position(4, stage.height() - 20);
@@ -197,10 +203,11 @@ void setup()
     time_clock.begin();
     provisioner.begin(wifi, pet_host);
 
-    Serial.printf("init complete %dx%d, fish %dx%d shrimp %dx%d\n",
+    Serial.printf("init complete %dx%d, fish %dx%d shrimp %dx%d sacabam %dx%d\n",
                   tft_screen.width(), tft_screen.height(),
                   gfx::images::kFish.w, gfx::images::kFish.h,
-                  gfx::images::kShrimp.w, gfx::images::kShrimp.h);
+                  gfx::images::kShrimp.w, gfx::images::kShrimp.h,
+                  gfx::images::kSacabam.w, gfx::images::kSacabam.h);
 }
 
 void loop()
