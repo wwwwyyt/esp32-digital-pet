@@ -32,7 +32,7 @@ namespace
             if (index == 1)
                 return "虾";
             if (index == 2)
-                return "sacabam";
+                return "萨卡班甲鱼";
             return "鱼";
         }
 
@@ -213,7 +213,7 @@ int main(int argc, char **argv)
 
     screen.handle(input::Key::forward);
     expect(host.selected == 2, "前进键继续切换到第三只宠物");
-    expect(std::strcmp(screen.snapshot().pet, "sacabam") == 0, "快照应显示 sacabam");
+    expect(std::strcmp(screen.snapshot().pet, "萨卡班甲鱼") == 0, "快照应显示萨卡班甲鱼");
 
     screen.handle(input::Key::backward);
     expect(host.selected == 1, "后退键回到第二只宠物");

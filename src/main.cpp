@@ -50,7 +50,7 @@ namespace
             if (index == 1)
                 return "虾";
             if (index == 2)
-                return "sacabam";
+                return "萨卡班甲鱼";
             return "鱼";
         }
 
