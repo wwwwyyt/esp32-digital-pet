@@ -45,8 +45,7 @@ namespace screen
 
     void TftScreen::sleep() noexcept
     {
-        tft.writecommand(TFT_DISPOFF);
-        tft.writecommand(ST7735_SLPIN);
+        tft.fillScreen(TFT_BLACK);
 #if defined(TFT_BL)
         if (TFT_BL >= 0)
         {
