@@ -67,6 +67,11 @@ namespace ui
         virtual void cycle_clock_timezone() = 0;
         virtual timekeeper::DateTime clock_now() const = 0;
         virtual bool set_clock_manual(const timekeeper::DateTime &value) = 0;
+
+        virtual std::uint8_t sleep_policy() const = 0;
+        virtual void set_sleep_policy(std::uint8_t policy) = 0;
+        virtual std::uint8_t sleep_policy_count() const = 0;
+        virtual const char *sleep_policy_label(std::uint8_t index) const = 0;
     };
 
     class Ui
@@ -91,6 +96,7 @@ namespace ui
             networks,
             clock,
             manual,
+            sleep,
         };
 
         enum class Notice : std::uint8_t

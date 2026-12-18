@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "input/key.h"
+#include "power/sleep_policy.h"
 #include "ui/ui.h"
 
 namespace
@@ -110,6 +111,14 @@ namespace
             return true;
         }
 
+        std::uint8_t sleep_policy() const override { return sleep_policy_; }
+        void set_sleep_policy(std::uint8_t policy) override { sleep_policy_ = policy; }
+        std::uint8_t sleep_policy_count() const override { return power::kSleepPolicyCount; }
+        const char *sleep_policy_label(std::uint8_t index) const override
+        {
+            return power::sleep_policy_label(static_cast<power::SleepPolicy>(index));
+        }
+
         int selected = -1;
         int scans = 0;
         int connects = -1;
@@ -124,6 +133,7 @@ namespace
         int clock_offset = 480;
         char clock_zone[12]{"UTC+8"};
         int manual_sets = 0;
+        std::uint8_t sleep_policy_ = 1;
         timekeeper::DateTime manual_now = []()
         {
             timekeeper::DateTime value;
@@ -233,7 +243,7 @@ int main(int argc, char **argv)
     {
         const ui::Snapshot snap = screen.snapshot();
         expect(std::strcmp(snap.screen, "menu") == 0, "快照应标记菜单");
-        expect(snap.count == 3 && std::strcmp(snap.items[0], "宠物") == 0 && std::strcmp(snap.items[2], "时间") == 0, "菜单快照内容");
+        expect(snap.count == 4 && std::strcmp(snap.items[0], "宠物") == 0 && std::strcmp(snap.items[2], "时间") == 0 && std::strcmp(snap.items[3], "休眠") == 0, "菜单快照内容");
     }
     capture(screen, out, "ui_menu", frame);
 
@@ -312,7 +322,8 @@ int main(int argc, char **argv)
     expect(!screen.visible(), "设置界面可返回宠物");
 
     screen.handle(input::Key::back);
-    screen.handle(input::Key::backward);
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::forward);
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "时间页面可见");
     {
@@ -356,6 +367,21 @@ int main(int argc, char **argv)
 
     screen.handle(input::Key::back);
     expect(std::strcmp(screen.snapshot().screen, "menu") == 0, "时间页返回菜单");
+    screen.handle(input::Key::backward);
+    screen.handle(input::Key::confirm);
+    expect(screen.visible(), "休眠页面可见");
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.screen, "sleep") == 0, "快照应标记休眠页");
+        expect(snap.count == 5 && std::strcmp(snap.items[1], "30秒") == 0, "休眠策略项目");
+        expect(snap.selected == 1, "休眠页应选中当前策略");
+    }
+    capture(screen, out, "ui_sleep", frame);
+
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::confirm);
+    expect(host.sleep_policy_ == 2, "休眠策略可选择");
+    expect(std::strcmp(screen.snapshot().screen, "menu") == 0, "保存休眠策略后返回菜单");
     screen.handle(input::Key::back);
     expect(!screen.visible(), "菜单返回宠物");
 

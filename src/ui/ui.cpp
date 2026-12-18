@@ -289,6 +289,9 @@ namespace ui
             out.screen = "manual";
             out.status = host_->clock_timezone_label();
             break;
+        case Screen::sleep:
+            out.screen = "sleep";
+            break;
         default:
             break;
         }
@@ -501,6 +504,9 @@ namespace ui
         case Screen::manual:
             open(Screen::clock);
             break;
+        case Screen::sleep:
+            open(Screen::menu);
+            break;
         default:
             break;
         }
@@ -514,11 +520,24 @@ namespace ui
         if (screen_ == Screen::menu)
         {
             if (item_ == 0)
+            {
                 open(Screen::pets);
+            }
             else if (item_ == 1)
+            {
                 open(Screen::network);
-            else
+            }
+            else if (item_ == 2)
+            {
                 open(Screen::clock);
+            }
+            else
+            {
+                open(Screen::sleep);
+                const std::uint8_t current = host_->sleep_policy();
+                if (current < host_->sleep_policy_count())
+                    item_ = current;
+            }
             return;
         }
 
@@ -591,6 +610,13 @@ namespace ui
             return;
         }
 
+        if (screen_ == Screen::sleep)
+        {
+            host_->set_sleep_policy(item_);
+            open(Screen::menu);
+            return;
+        }
+
         if (screen_ == Screen::networks && item_count() > 0)
         {
             const Result result = host_->connect_network(item_);
@@ -645,7 +671,7 @@ namespace ui
         switch (screen_)
         {
         case Screen::menu:
-            return 3;
+            return 4;
         case Screen::pets:
             return host_->pet_count();
         case Screen::network:
@@ -656,6 +682,8 @@ namespace ui
             return 3;
         case Screen::manual:
             return 5;
+        case Screen::sleep:
+            return host_->sleep_policy_count();
         default:
             return 0;
         }
@@ -673,7 +701,9 @@ namespace ui
                 return "宠物";
             if (index == 1)
                 return "网络";
-            return "时间";
+            if (index == 2)
+                return "时间";
+            return "休眠";
         case Screen::pets:
             return host_->pet_name(index);
         case Screen::network:
@@ -692,6 +722,8 @@ namespace ui
             if (index == 1)
                 return "时区";
             return "手动校时";
+        case Screen::sleep:
+            return host_->sleep_policy_label(index);
         case Screen::manual:
         {
             if (index >= 5)
@@ -734,6 +766,8 @@ namespace ui
             return "时间";
         case Screen::manual:
             return "手动校时";
+        case Screen::sleep:
+            return "休眠";
         default:
             return "";
         }

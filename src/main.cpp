@@ -20,6 +20,7 @@
 #include "led.h"
 #include "net/provisioner.h"
 #include "net/wifi_manager.h"
+#include "power/sleep_policy.h"
 #include "screen/tft_screen.h"
 #include "ui/ui.h"
 
@@ -37,12 +38,12 @@ namespace
     net::WifiManager wifi;
     net::Provisioner provisioner;
     timekeeper::Clock time_clock;
+    power::SleepSettings sleep_settings;
     entity::Fish pets[3];
     std::uint8_t active_pet = 0;
 
     ui::Ui ui_app;
 
-    constexpr std::uint32_t kSleepTimeoutMs = 30000;
     std::uint32_t last_activity_ms = 0;
 
     void enter_deep_sleep() noexcept
@@ -153,6 +154,20 @@ namespace
             return time_clock.set_manual(value);
         }
 
+        std::uint8_t sleep_policy() const override
+        {
+            return static_cast<std::uint8_t>(sleep_settings.policy());
+        }
+        void set_sleep_policy(std::uint8_t policy) override
+        {
+            sleep_settings.set_policy(static_cast<power::SleepPolicy>(policy));
+        }
+        std::uint8_t sleep_policy_count() const override { return power::kSleepPolicyCount; }
+        const char *sleep_policy_label(std::uint8_t index) const override
+        {
+            return power::sleep_policy_label(static_cast<power::SleepPolicy>(index));
+        }
+
         void inject(input::Key key) override { buttons.inject(key); }
         ui::Snapshot snapshot() const override { return ui_app.snapshot(); }
     } pet_host;
@@ -217,6 +232,7 @@ void setup()
     ui_app.begin(pet_host);
     wifi.begin();
     time_clock.begin();
+    sleep_settings.begin();
     provisioner.begin(wifi, pet_host);
     last_activity_ms = hal::now_ms();
 
@@ -284,8 +300,9 @@ void loop()
 
     const bool any_pressed = buttons.pressed_at(0) || buttons.pressed_at(1) ||
                              buttons.pressed_at(2) || buttons.pressed_at(3);
-    if (!provisioner.active() && !wifi.scanning() && !buttons.pending() &&
-        !any_pressed && now - last_activity_ms >= kSleepTimeoutMs)
+    const std::uint32_t sleep_ms = sleep_settings.timeout_ms();
+    if (sleep_ms > 0 && !provisioner.active() && !wifi.scanning() && !buttons.pending() &&
+        !any_pressed && now - last_activity_ms >= sleep_ms)
     {
         enter_deep_sleep();
     }
