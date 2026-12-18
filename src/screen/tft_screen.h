@@ -14,5 +14,6 @@ namespace screen
         [[nodiscard]] std::int16_t view_height() const noexcept;
         void push_band(std::int16_t y, std::int16_t h,
                        const std::uint16_t *rgb565) noexcept;
+        void sleep() noexcept;
     };
 }

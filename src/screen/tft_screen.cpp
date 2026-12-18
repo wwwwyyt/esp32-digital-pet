@@ -1,6 +1,8 @@
 #include "tft_screen.h"
-#include <cassert>
+#include <Arduino.h>
 #include <TFT_eSPI.h>
+#include <cassert>
+#include <driver/gpio.h>
 
 namespace screen
 {
@@ -17,6 +19,11 @@ namespace screen
 
     void TftScreen::init(std::uint8_t rotation) noexcept
     {
+#if defined(TFT_BL)
+        if (TFT_BL >= 0)
+            gpio_hold_dis(static_cast<gpio_num_t>(TFT_BL));
+#endif
+        gpio_deep_sleep_hold_dis();
         tft.init();
         tft.setRotation(rotation);
         status_w = tft.width();
@@ -34,6 +41,20 @@ namespace screen
         assert(rgb565 != nullptr);
         assert(y >= 0 && h > 0 && y + h <= view_h);
         tft.pushImage(view_x, view_y + y, view_w, h, rgb565);
+    }
+
+    void TftScreen::sleep() noexcept
+    {
+        tft.writecommand(TFT_DISPOFF);
+        tft.writecommand(ST7735_SLPIN);
+#if defined(TFT_BL)
+        if (TFT_BL >= 0)
+        {
+            pinMode(TFT_BL, OUTPUT);
+            digitalWrite(TFT_BL, LOW);
+            gpio_hold_en(static_cast<gpio_num_t>(TFT_BL));
+        }
+#endif
     }
 
     std::int16_t TftScreen::width() const noexcept

@@ -14,6 +14,7 @@ namespace input
         void begin() noexcept;
         void update(std::uint32_t now_ms) noexcept;
         bool pop(Key &out) noexcept;
+        [[nodiscard]] bool pending() const noexcept { return count_ != 0; }
         void inject(Key key) noexcept;
         [[nodiscard]] bool raw_high_at(std::uint8_t index) const noexcept;
         [[nodiscard]] bool pressed_at(std::uint8_t index) const noexcept;

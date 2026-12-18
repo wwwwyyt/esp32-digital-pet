@@ -2,6 +2,9 @@
 
 #include <algorithm>
 
+#include <driver/gpio.h>
+#include <esp_sleep.h>
+
 #include "clock/clock.h"
 #include "clock/clock_view.h"
 #include "console/serial_console.h"
@@ -38,6 +41,19 @@ namespace
     std::uint8_t active_pet = 0;
 
     ui::Ui ui_app;
+
+    constexpr std::uint32_t kSleepTimeoutMs = 30000;
+    std::uint32_t last_activity_ms = 0;
+
+    void enter_deep_sleep() noexcept
+    {
+        status_led.off();
+        tft_screen.sleep();
+        gpio_deep_sleep_hold_en();
+        pinMode(GPIO_NUM_0, INPUT_PULLUP);
+        esp_deep_sleep_enable_gpio_wakeup(1ULL << GPIO_NUM_0, ESP_GPIO_WAKEUP_GPIO_LOW);
+        esp_deep_sleep_start();
+    }
 
     class PetHost final : public ui::Host, public net::PanelSource
     {
@@ -202,6 +218,7 @@ void setup()
     wifi.begin();
     time_clock.begin();
     provisioner.begin(wifi, pet_host);
+    last_activity_ms = hal::now_ms();
 
     Serial.printf("init complete %dx%d, fish %dx%d shrimp %dx%d sacabam %dx%d\n",
                   tft_screen.width(), tft_screen.height(),
@@ -226,6 +243,7 @@ void loop()
     input::Key key = input::Key::none;
     while (buttons.pop(key))
     {
+        last_activity_ms = now;
         if (key == input::Key::confirm_long)
         {
             mirror_vertical = !mirror_vertical;
@@ -263,4 +281,12 @@ void loop()
     }
 
     status_blink.update(now);
+
+    const bool any_pressed = buttons.pressed_at(0) || buttons.pressed_at(1) ||
+                             buttons.pressed_at(2) || buttons.pressed_at(3);
+    if (!provisioner.active() && !wifi.scanning() && !buttons.pending() &&
+        !any_pressed && now - last_activity_ms >= kSleepTimeoutMs)
+    {
+        enter_deep_sleep();
+    }
 }
