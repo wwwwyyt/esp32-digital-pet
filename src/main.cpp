@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <Preferences.h>
 
 #include <algorithm>
 
@@ -39,12 +40,33 @@ namespace
     net::Provisioner provisioner;
     timekeeper::Clock time_clock;
     power::SleepSettings sleep_settings;
-    entity::Fish pets[3];
+    constexpr std::uint8_t kPetCount = 3;
+    entity::Fish pets[kPetCount];
     std::uint8_t active_pet = 0;
 
     ui::Ui ui_app;
 
     std::uint32_t last_activity_ms = 0;
+
+    void load_active_pet() noexcept
+    {
+        Preferences prefs;
+        if (!prefs.begin("pet", true))
+            return;
+        const std::uint8_t value = prefs.getUChar("active", 0);
+        prefs.end();
+        if (value < kPetCount)
+            active_pet = value;
+    }
+
+    void save_active_pet() noexcept
+    {
+        Preferences prefs;
+        if (!prefs.begin("pet", false))
+            return;
+        prefs.putUChar("active", active_pet);
+        prefs.end();
+    }
 
     void enter_deep_sleep() noexcept
     {
@@ -59,7 +81,7 @@ namespace
     class PetHost final : public ui::Host, public net::PanelSource
     {
     public:
-        std::uint8_t pet_count() const override { return 3; }
+        std::uint8_t pet_count() const override { return kPetCount; }
         std::uint8_t current_pet() const override { return active_pet; }
 
         const char *pet_name(std::uint8_t index) const override
@@ -73,9 +95,10 @@ namespace
 
         void select_pet(std::uint8_t index) override
         {
-            if (index >= 3)
+            if (index >= kPetCount)
                 return;
             active_pet = index;
+            save_active_pet();
             stage.activate(&pets[index]);
             overlay.set_text("空闲");
         }
@@ -223,6 +246,7 @@ void setup()
     configure_pet(pets[0], gfx::images::kFish, 0x471F, 0.55f);
     configure_pet(pets[1], gfx::images::kShrimp, 0xFD20, 0.60f);
     configure_pet(pets[2], gfx::images::kSacabam, 0xFFFF, 1.0f);
+    load_active_pet();
     stage.activate(&pets[active_pet]);
 
     overlay.set_position(4, stage.height() - 20);
