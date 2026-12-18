@@ -6,7 +6,7 @@
 
 - ESP32-C3 Super Mini
 - ST7735 1.8 寸 TFT，128×160，横屏使用（160×128）；显示视口为中央 128×128 正方形，左右各 16px 黑边
-- 屏幕接线：MOSI 7、SCLK 6、CS 10、DC 5、RST 3、BL 1
+- 屏幕接线：MOSI 7、SCLK 6、CS 10、DC 5、RST 3、BLK 1（背光控制必须接 GPIO1，不能悬空；低电平关闭背光）
 - 板载 LED：GPIO8，低电平点亮
 - 4 键模块：K1 确定、K2 前进、K3 后退、K4 返回，分别接 GPIO0、GPIO2、GPIO4、GPIO20；另一端接 GND，空闲高电平、按下低电平，程序使用内部上拉
 
