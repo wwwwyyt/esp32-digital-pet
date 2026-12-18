@@ -12,6 +12,9 @@ namespace net
 {
     namespace
     {
+        constexpr std::uint32_t kRetryMinMs = 5000;
+        constexpr std::uint32_t kRetryMaxMs = 30000;
+
         void copy_text(char *dst, std::uint16_t size, const char *src) noexcept
         {
             if (dst == nullptr || size == 0)
@@ -31,6 +34,9 @@ namespace net
         WiFi.mode(WIFI_STA);
         WiFi.setAutoReconnect(true);
         load();
+        auto_connect_ = true;
+        retry_delay_ms_ = kRetryMinMs;
+        retry_scheduled_ = false;
         if (saved_)
             start(saved_ssid_, saved_pass_);
     }
@@ -52,33 +58,56 @@ namespace net
             }
         }
 
-        if (link_ != Link::connecting)
+        if (link_ == Link::connecting)
         {
-            const bool connected = WiFi.status() == WL_CONNECTED;
-            if (connected && link_ != Link::online)
+            if (WiFi.status() == WL_CONNECTED)
             {
                 link_ = Link::online;
                 copy_text(current_ssid_, sizeof(current_ssid_), WiFi.SSID().c_str());
                 update_ip();
+                retry_scheduled_ = false;
+                retry_delay_ms_ = kRetryMinMs;
             }
-            else if (!connected && link_ == Link::online)
+            else if (now_ms >= connect_ms_ && now_ms - connect_ms_ > 15000u)
             {
-                link_ = Link::offline;
-                copy_text(ip_, sizeof(ip_), "0.0.0.0");
+                link_ = Link::failed;
+                WiFi.disconnect();
+                schedule_retry(now_ms);
             }
             return;
         }
 
         if (WiFi.status() == WL_CONNECTED)
         {
-            link_ = Link::online;
-            copy_text(current_ssid_, sizeof(current_ssid_), WiFi.SSID().c_str());
-            update_ip();
+            if (link_ != Link::online)
+            {
+                link_ = Link::online;
+                copy_text(current_ssid_, sizeof(current_ssid_), WiFi.SSID().c_str());
+                update_ip();
+            }
+            retry_scheduled_ = false;
+            retry_delay_ms_ = kRetryMinMs;
+            return;
         }
-        else if (now_ms >= connect_ms_ && now_ms - connect_ms_ > 15000u)
+
+        if (link_ == Link::online)
         {
-            link_ = Link::failed;
-            WiFi.disconnect();
+            link_ = Link::offline;
+            copy_text(ip_, sizeof(ip_), "0.0.0.0");
+            schedule_retry(now_ms);
+            return;
+        }
+
+        if (auto_connect_ && saved_ && !scanning_)
+        {
+            if (!retry_scheduled_)
+            {
+                schedule_retry(now_ms);
+            }
+            else if (static_cast<std::int32_t>(now_ms - retry_at_ms_) >= 0)
+            {
+                start(saved_ssid_, saved_pass_);
+            }
         }
     }
 
@@ -110,11 +139,17 @@ namespace net
         {
             start(ssid, nullptr);
         }
+        auto_connect_ = true;
+        retry_scheduled_ = false;
+        retry_delay_ms_ = kRetryMinMs;
         return Connect::started;
     }
 
     void WifiManager::connect_saved() noexcept
     {
+        auto_connect_ = true;
+        retry_scheduled_ = false;
+        retry_delay_ms_ = kRetryMinMs;
         if (saved_)
             start(saved_ssid_, saved_pass_);
     }
@@ -123,6 +158,8 @@ namespace net
     {
         WiFi.disconnect(false);
         link_ = Link::offline;
+        auto_connect_ = false;
+        retry_scheduled_ = false;
         current_ssid_[0] = '\0';
         copy_text(ip_, sizeof(ip_), "0.0.0.0");
     }
@@ -136,6 +173,9 @@ namespace net
         copy_text(saved_pass_, sizeof(saved_pass_), password != nullptr ? password : "");
         saved_ = true;
         save();
+        auto_connect_ = true;
+        retry_scheduled_ = false;
+        retry_delay_ms_ = kRetryMinMs;
         start(saved_ssid_, saved_pass_);
         return true;
     }
@@ -175,6 +215,7 @@ namespace net
         copy_text(current_ssid_, sizeof(current_ssid_), ssid);
         link_ = Link::connecting;
         connect_ms_ = millis();
+        retry_scheduled_ = false;
     }
 
     void WifiManager::collect(std::uint16_t found) noexcept
@@ -226,6 +267,23 @@ namespace net
         const String text = WiFi.localIP().toString();
         copy_text(ip_, sizeof(ip_), text.c_str());
     }
+
+    void WifiManager::schedule_retry(std::uint32_t now_ms) noexcept
+    {
+        if (!auto_connect_ || !saved_)
+        {
+            retry_scheduled_ = false;
+            return;
+        }
+        retry_at_ms_ = now_ms + retry_delay_ms_;
+        retry_scheduled_ = true;
+        if (retry_delay_ms_ < kRetryMaxMs)
+        {
+            retry_delay_ms_ *= 2;
+            if (retry_delay_ms_ > kRetryMaxMs)
+                retry_delay_ms_ = kRetryMaxMs;
+        }
+    }
 }
 
 #else
@@ -244,6 +302,7 @@ namespace net
     void WifiManager::start(const char *, const char *) noexcept {}
     void WifiManager::collect(std::uint16_t) noexcept {}
     void WifiManager::update_ip() noexcept {}
+    void WifiManager::schedule_retry(std::uint32_t) noexcept {}
 }
 
 #endif

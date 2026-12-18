@@ -56,10 +56,15 @@ namespace net
         void start(const char *ssid, const char *password) noexcept;
         void collect(std::uint16_t found) noexcept;
         void update_ip() noexcept;
+        void schedule_retry(std::uint32_t now_ms) noexcept;
 
         bool scanning_ = false;
         Link link_ = Link::offline;
         std::uint32_t connect_ms_ = 0;
+        std::uint32_t retry_at_ms_ = 0;
+        std::uint32_t retry_delay_ms_ = 5000;
+        bool retry_scheduled_ = false;
+        bool auto_connect_ = true;
         AccessPoint aps_[kMaxNetworks]{};
         std::uint8_t count_ = 0;
         bool saved_ = false;
