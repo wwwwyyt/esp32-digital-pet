@@ -7,8 +7,12 @@
 #include <ArduinoJson.h>
 #include <Update.h>
 #include <WiFi.h>
+#include <mbedtls/base64.h>
+#include <mbedtls/md.h>
+#include <mbedtls/pk.h>
 
 #include "ota/ota_config.h"
+#include "ota/ota_public_key.h"
 
 namespace ota
 {
@@ -103,28 +107,86 @@ namespace ota
         return WiFi.status() == WL_CONNECTED;
     }
 
-    bool Manager::fetch_manifest() noexcept
+    bool Manager::fetch_text(const char *url, String &out) noexcept
     {
         reset_http();
         client_.setInsecure();
         http_.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
         http_.setTimeout(15000);
-        if (!http_.begin(client_, kManifestUrl))
-        {
-            fail("检查失败");
+        if (!http_.begin(client_, url))
             return false;
-        }
         http_started_ = true;
 
         const int code = http_.GET();
         if (code != HTTP_CODE_OK)
         {
+            reset_http();
+            return false;
+        }
+
+        out = http_.getString();
+        reset_http();
+        return out.length() > 0;
+    }
+
+    bool Manager::verify_signature(const String &payload, const String &signature) noexcept
+    {
+        String encoded = signature;
+        encoded.trim();
+        if (encoded.length() == 0)
+            return false;
+
+        std::uint8_t raw[128]{};
+        std::size_t raw_length = 0;
+        if (mbedtls_base64_decode(raw, sizeof(raw), &raw_length,
+                                  reinterpret_cast<const unsigned char *>(encoded.c_str()),
+                                  encoded.length()) != 0 ||
+            raw_length == 0)
+            return false;
+
+        std::uint8_t digest[32]{};
+        if (mbedtls_sha256_ret(reinterpret_cast<const unsigned char *>(payload.c_str()),
+                               payload.length(), digest, 0) != 0)
+            return false;
+
+        mbedtls_pk_context key;
+        mbedtls_pk_init(&key);
+        const int parse = mbedtls_pk_parse_public_key(
+            &key, reinterpret_cast<const unsigned char *>(kPublicKeyPem),
+            std::strlen(kPublicKeyPem) + 1);
+        if (parse != 0)
+        {
+            mbedtls_pk_free(&key);
+            return false;
+        }
+
+        const int verify = mbedtls_pk_verify(&key, MBEDTLS_MD_SHA256, digest,
+                                             sizeof(digest), raw, raw_length);
+        mbedtls_pk_free(&key);
+        return verify == 0;
+    }
+
+    bool Manager::fetch_manifest() noexcept
+    {
+        String payload;
+        if (!fetch_text(kManifestUrl, payload))
+        {
             fail("检查失败");
             return false;
         }
 
-        const String payload = http_.getString();
-        reset_http();
+        String signature;
+        if (!fetch_text(kSignatureUrl, signature))
+        {
+            fail("检查失败");
+            return false;
+        }
+
+        if (!verify_signature(payload, signature))
+        {
+            fail("签名无效");
+            return false;
+        }
 
         JsonDocument doc;
         const DeserializationError error = deserializeJson(doc, payload);

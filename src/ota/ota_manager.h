@@ -53,6 +53,8 @@ namespace ota
         void set_status(const char *message) noexcept;
         bool wifi_online() const noexcept;
         bool fetch_manifest() noexcept;
+        bool fetch_text(const char *url, String &out) noexcept;
+        bool verify_signature(const String &payload, const String &signature) noexcept;
         bool start_download() noexcept;
         bool finish_download() noexcept;
         bool download_chunk(std::uint32_t now_ms) noexcept;

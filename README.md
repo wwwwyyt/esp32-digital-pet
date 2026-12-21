@@ -2,6 +2,8 @@
 
 基于 ESP32-C3 Super Mini 与 ST7735 彩屏的电子宠物固件。
 
+该项目几乎完全使用 AI 完成。
+
 ## 硬件
 
 - ESP32-C3 Super Mini
@@ -39,7 +41,7 @@ pio device monitor
 - WiFi：扫描、连接、断开、状态显示，凭据保存到 NVS
 - 低功耗：休眠时间可选 15 秒、30 秒、1 分钟、5 分钟或常亮；仅 K1（GPIO0）可唤醒
 - 板载 LED 闪烁
-- OTA：菜单手动检查 GitHub Release 清单，SHA-256 校验后写入备用分区
+- OTA：菜单手动检查 GitHub Release 清单，验证 ECDSA P-256 签名和 SHA-256 后写入备用分区
 
 当前示例行为：空闲 5 秒后原地旋转两圈，随后继续空闲游动。
 
@@ -83,9 +85,30 @@ pio device monitor
 https://github.com/wwwwyyt/esp32-digital-pet/releases/latest/download/manifest.json
 ```
 
-清单包含版本、固件 URL、大小和 SHA-256。版本号由 `version.txt` 或 Git tag 决定；推送 `v*` 标签后，GitHub Actions 会构建并发布 `firmware.bin` 和 `manifest.json`。
+清单包含版本、固件 URL、大小和 SHA-256；同一次 Release 还包含清单签名 `manifest.sig`。设备使用内置公钥验证签名，验证通过后才解析清单和下载固件。
 
-当前阶段尚未加入清单签名验证和启动后的健康确认，TLS 也暂未配置证书校验；这些属于后续安全加固阶段。
+版本号由 `version.txt` 或 Git tag 决定。推送 `v*` 标签后，GitHub Actions 会构建并创建一个 **draft Release**，包含：
+
+- `firmware.bin`
+- `manifest.json`
+
+发布流程：
+
+1. 在 Release 页面下载 `manifest.json`。
+2. 使用本机私钥签名：
+
+```bash
+python tools/sign_manifest.py manifest.json "C:/Users/we/.config/esp32-digital-pet/ota-signing-key.pem" manifest.sig
+```
+
+3. 将 `manifest.sig` 上传到同一个 Release。
+4. 发布该 Release。
+
+签名脚本依赖系统已安装的 `openssl`。
+
+私钥只保存在本机，不能提交到仓库，也不要放进设备；请离线备份。若私钥丢失，后续无法再签出新固件，只能通过 USB 重新烧录。
+
+当前阶段尚未加入启动后的健康确认，TLS 也暂未配置证书校验；签名验证用于保证清单来源和完整性。
 
 ## 手机配网
 
