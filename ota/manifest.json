@@ -1,6 +1,6 @@
 {
-  "version": "0.1.3",
+  "version": "0.1.4",
   "url": "https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/firmware.bin?ref=main",
-  "size": 1121392,
-  "sha256": "b97e2cd4fc0f242201f19891689a19586462379c6c07ac607c28d906c41d1917"
+  "size": 1123664,
+  "sha256": "01c4f2417f8733cf320d8e4154ab989eb95794a2c084c7baeae89b4f42f4db83"
 }
