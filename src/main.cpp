@@ -21,10 +21,16 @@
 #include "led.h"
 #include "net/provisioner.h"
 #include "net/wifi_manager.h"
+#include "ota/ota_health.h"
 #include "ota/ota_manager.h"
 #include "power/sleep_policy.h"
 #include "screen/tft_screen.h"
 #include "ui/ui.h"
+
+extern "C" bool verifyRollbackLater()
+{
+    return true;
+}
 
 namespace
 {
@@ -42,6 +48,7 @@ namespace
     timekeeper::Clock time_clock;
     power::SleepSettings sleep_settings;
     ota::Manager ota_manager;
+    ota::Health ota_health;
     constexpr std::uint8_t kPetCount = 3;
     entity::Fish pets[kPetCount];
     std::uint8_t active_pet = 0;
@@ -197,11 +204,15 @@ namespace
         bool ota_busy() const override { return ota_manager.busy(); }
         void ota_check() override
         {
+            if (ota_health.pending())
+                return;
             ota_manager.check();
             last_activity_ms = hal::now_ms();
         }
         void ota_start() override
         {
+            if (ota_health.pending())
+                return;
             ota_manager.start();
             last_activity_ms = hal::now_ms();
         }
@@ -251,6 +262,7 @@ namespace
 void setup()
 {
     Serial.begin(115200);
+    ota_health.begin();
     console::begin();
     status_led.begin();
     buttons.begin();
@@ -312,6 +324,7 @@ void loop()
     time_clock.update(wifi.link() == net::Link::online);
     provisioner.update(now);
     ota_manager.update(now);
+    ota_health.update(now);
 
     if (ui_app.visible())
     {
@@ -342,8 +355,9 @@ void loop()
     const bool any_pressed = buttons.pressed_at(0) || buttons.pressed_at(1) ||
                              buttons.pressed_at(2) || buttons.pressed_at(3);
     const std::uint32_t sleep_ms = sleep_settings.timeout_ms();
-    if (sleep_ms > 0 && !ota_manager.busy() && !provisioner.active() && !wifi.scanning() &&
-        !buttons.pending() && !any_pressed && now - last_activity_ms >= sleep_ms)
+    if (sleep_ms > 0 && !ota_manager.busy() && !ota_health.pending() && !provisioner.active() &&
+        !wifi.scanning() && !buttons.pending() && !any_pressed &&
+        now - last_activity_ms >= sleep_ms)
     {
         enter_deep_sleep();
     }
