@@ -14,3 +14,6 @@ tools/zoom.png
 assets/font/*
 ota-signing-key*.pem
 manifest.sig
+manifest.json
+!ota/manifest.json
+!ota/manifest.sig

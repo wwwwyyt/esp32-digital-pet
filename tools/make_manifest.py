@@ -6,20 +6,23 @@ from pathlib import Path
 
 
 def main() -> int:
-    if len(sys.argv) != 5:
-        print("usage: make_manifest.py <tag> <repo> <firmware.bin> <manifest.json>")
+    if len(sys.argv) not in (5, 6):
+        print("usage: make_manifest.py <tag> <repo> <firmware.bin> <manifest.json> [firmware-url]")
         return 2
 
     tag = sys.argv[1]
     repo = sys.argv[2]
     firmware = Path(sys.argv[3])
     output = Path(sys.argv[4])
+    url = sys.argv[5] if len(sys.argv) == 6 else None
 
     version = tag[1:] if tag.startswith("v") else tag
     data = firmware.read_bytes()
+    if url is None:
+        url = f"https://github.com/{repo}/releases/download/{tag}/firmware.bin"
     manifest = {
         "version": version,
-        "url": f"https://github.com/{repo}/releases/download/{tag}/firmware.bin",
+        "url": url,
         "size": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
     }

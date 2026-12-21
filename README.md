@@ -80,32 +80,41 @@ pio device monitor
 
 当前固件只能从支持 OTA 的版本开始更新，因此第一次需要先通过 USB 烧录一次带 OTA 的固件。
 
-清单地址为：
+当前设备从 GitCode 的 `main` 分支读取清单：
 
 ```text
-https://github.com/wwwwyyt/esp32-digital-pet/releases/latest/download/manifest.json
+https://raw.gitcode.com/wwwwyyt/esp32-digital-pet/raw/main/ota/manifest.json
 ```
 
-清单包含版本、固件 URL、大小和 SHA-256；同一次 Release 还包含清单签名 `manifest.sig`。设备使用内置公钥验证签名，验证通过后才解析清单和下载固件。
+清单包含版本、固件 URL、大小和 SHA-256；同目录下还有清单签名 `manifest.sig`。设备使用内置公钥验证签名，验证通过后才解析清单和下载固件。
 
-版本号由 `version.txt` 或 Git tag 决定。推送 `v*` 标签后，GitHub Actions 会构建并创建一个 **draft Release**，包含：
+GitCode 发布流程：
 
-- `firmware.bin`
-- `manifest.json`
-
-发布流程：
-
-1. 在 Release 页面下载 `manifest.json`。
-2. 使用本机私钥签名：
+1. 修改 `version.txt` 为版本号，例如 `0.1.2`。
+2. 构建：
 
 ```bash
-python tools/sign_manifest.py manifest.json "C:/Users/we/.config/esp32-digital-pet/ota-signing-key.pem" manifest.sig
+pio run
 ```
 
-3. 将 `manifest.sig` 上传到同一个 Release。
-4. 发布该 Release。
+3. 将 `.pio/build/esp32c3/firmware.bin` 复制为 `ota/firmware.bin`。
+4. 生成指向 GitCode 原始文件的清单：
+
+```bash
+python tools/make_manifest.py v0.1.2 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://raw.gitcode.com/wwwwyyt/esp32-digital-pet/raw/main/ota/firmware.bin
+```
+
+5. 使用本机私钥签名：
+
+```bash
+python tools/sign_manifest.py ota/manifest.json "C:/Users/we/.config/esp32-digital-pet/ota-signing-key.pem" ota/manifest.sig
+```
+
+6. 提交并推送 `ota/` 目录到 GitCode 的 `main` 分支。
 
 签名脚本依赖系统已安装的 `openssl`。
+
+GitHub Releases 和 `.github/workflows` 仍保留作为代码备份/历史发布渠道，但当前设备更新源是 GitCode。
 
 私钥只保存在本机，不能提交到仓库，也不要放进设备；请离线备份。若私钥丢失，后续无法再签出新固件，只能通过 USB 重新烧录。
 
