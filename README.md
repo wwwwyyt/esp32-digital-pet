@@ -116,6 +116,23 @@ python tools/sign_manifest.py ota/manifest.json "C:/Users/we/.config/esp32-digit
 
 签名脚本依赖系统已安装的 `openssl`。
 
+也可以使用自动脚本完成构建、清单生成、签名和验签：
+
+```bash
+python tools/release_ota.py --version 0.1.6
+```
+
+脚本会：
+
+- 将版本写入 `version.txt`
+- 调用 PlatformIO 构建固件
+- 写入 `ota/firmware.bin`
+- 生成 `ota/manifest.json`
+- 使用本机私钥生成 `ota/manifest.sig`
+- 自动验证签名
+
+默认私钥路径是 `C:/Users/we/.config/esp32-digital-pet/ota-signing-key.pem`，可以用 `--key` 覆盖。`--out` 可以修改输出目录，`--url` 可以修改清单中的固件地址。脚本不会自动提交 Git，也不会自动上传 GitCode Release。
+
 GitHub Releases 和 `.github/workflows` 仍保留作为代码备份/历史发布渠道，但当前设备更新源是 GitCode。
 
 设备端清单获取地址：
