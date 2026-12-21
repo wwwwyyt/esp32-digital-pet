@@ -80,7 +80,9 @@ pio device monitor
 
 当前固件只能从支持 OTA 的版本开始更新，因此第一次需要先通过 USB 烧录一次带 OTA 的固件。
 
-当前设备从 GitCode 的 `main` 分支读取清单：
+当前设备直接读取 GitCode `main` 分支的 `ota/` 文件，不需要创建 GitCode Release。
+
+清单地址：
 
 ```text
 https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/manifest.json?ref=main
@@ -115,6 +117,14 @@ python tools/sign_manifest.py ota/manifest.json "C:/Users/we/.config/esp32-digit
 签名脚本依赖系统已安装的 `openssl`。
 
 GitHub Releases 和 `.github/workflows` 仍保留作为代码备份/历史发布渠道，但当前设备更新源是 GitCode。
+
+设备端清单获取地址：
+
+```text
+https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/manifest.json?ref=main
+```
+
+也可以在仓库中直接查看/下载 `ota/manifest.json`、`ota/manifest.sig` 和 `ota/firmware.bin`。
 
 私钥只保存在本机，不能提交到仓库，也不要放进设备；请离线备份。若私钥丢失，后续无法再签出新固件，只能通过 USB 重新烧录。
 
