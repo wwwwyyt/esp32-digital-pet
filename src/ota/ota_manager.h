@@ -39,6 +39,17 @@ namespace ota
         State state_ = State::idle;
         bool has_update_ = false;
         bool http_started_ = false;
+        bool chunked_ = false;
+        enum class ChunkPhase : std::uint8_t
+        {
+            size,
+            data,
+            crlf,
+        };
+        ChunkPhase chunk_phase_ = ChunkPhase::size;
+        std::uint32_t chunk_remaining_ = 0;
+        std::uint8_t chunk_crlf_remaining_ = 0;
+        String chunk_line_;
         std::atomic<bool> check_done_{false};
         bool check_ok_ = false;
         String check_manifest_;
@@ -67,5 +78,6 @@ namespace ota
         bool start_download() noexcept;
         bool finish_download() noexcept;
         bool download_chunk(std::uint32_t now_ms) noexcept;
+        bool download_chunked(std::uint32_t now_ms) noexcept;
     };
 }

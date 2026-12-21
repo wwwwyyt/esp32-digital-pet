@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include <ArduinoJson.h>
@@ -319,8 +320,26 @@ namespace ota
             return false;
         }
 
+        chunked_ = total < 0;
+        chunk_phase_ = ChunkPhase::size;
+        chunk_remaining_ = 0;
+        chunk_crlf_remaining_ = 0;
+        chunk_line_.clear();
+        Serial.print("OTA download size=");
+        Serial.print(size_);
+        Serial.print(" chunked=");
+        Serial.println(chunked_ ? 1 : 0);
+        Serial.print("OTA free=");
+        Serial.print(ESP.getFreeHeap());
+        Serial.print(" flash=");
+        Serial.println(ESP.getFlashChipSize());
+
         if (!Update.begin(size_))
         {
+            Serial.print("OTA begin failed: ");
+            Serial.print(Update.getError());
+            Serial.print(' ');
+            Serial.println(Update.errorString());
             fail("写入失败");
             return false;
         }
@@ -380,6 +399,10 @@ namespace ota
 
         if (!Update.end(true))
         {
+            Serial.print("OTA end failed: ");
+            Serial.print(Update.getError());
+            Serial.print(' ');
+            Serial.println(Update.errorString());
             fail("写入失败");
             return false;
         }
@@ -395,6 +418,9 @@ namespace ota
 
     bool Manager::download_chunk(std::uint32_t now_ms) noexcept
     {
+        if (chunked_)
+            return download_chunked(now_ms);
+
         WiFiClient *stream = http_.getStreamPtr();
         if (stream == nullptr)
         {
@@ -421,6 +447,12 @@ namespace ota
             }
             if (Update.write(buffer, static_cast<std::size_t>(read)) != static_cast<std::size_t>(read))
             {
+                Serial.print("OTA write failed at ");
+                Serial.print(received_);
+                Serial.print(": ");
+                Serial.print(Update.getError());
+                Serial.print(' ');
+                Serial.println(Update.errorString());
                 fail("写入失败");
                 return false;
             }
@@ -440,6 +472,168 @@ namespace ota
             std::snprintf(message, sizeof(message), "下载 %u%%", static_cast<unsigned>(percent));
             set_status(message);
             return true;
+        }
+
+        if (now_ms - last_data_ms_ > 20000u)
+        {
+            fail("下载失败");
+            return false;
+        }
+        return true;
+    }
+
+    bool Manager::download_chunked(std::uint32_t now_ms) noexcept
+    {
+        WiFiClient *stream = http_.getStreamPtr();
+        if (stream == nullptr)
+        {
+            fail("下载失败");
+            return false;
+        }
+
+        if (chunk_phase_ == ChunkPhase::size)
+        {
+            while (stream->available() > 0)
+            {
+                const int c = stream->read();
+                if (c < 0)
+                    break;
+                last_data_ms_ = now_ms;
+                if (c == '\n')
+                {
+                    chunk_line_.trim();
+                    const char *line = chunk_line_.c_str();
+                    char *end = nullptr;
+                    const unsigned long n = std::strtoul(line, &end, 16);
+                    if (end == line)
+                    {
+                        fail("下载失败");
+                        return false;
+                    }
+                    while (*end == ' ' || *end == '\t')
+                        ++end;
+                    if (*end == ';')
+                        while (*end != '\0')
+                            ++end;
+                    if (*end != '\0')
+                    {
+                        fail("下载失败");
+                        return false;
+                    }
+                    chunk_line_.clear();
+                    if (n == 0)
+                    {
+                        if (received_ == size_)
+                            return finish_download();
+                        fail("下载失败");
+                        return false;
+                    }
+                    if (n > static_cast<unsigned long>(size_ - received_))
+                    {
+                        fail("下载失败");
+                        return false;
+                    }
+                    chunk_remaining_ = static_cast<std::uint32_t>(n);
+                    chunk_phase_ = ChunkPhase::data;
+                    return true;
+                }
+                if (chunk_line_.length() >= 16)
+                {
+                    fail("下载失败");
+                    return false;
+                }
+                chunk_line_ += static_cast<char>(c);
+            }
+        }
+        else if (chunk_phase_ == ChunkPhase::data)
+        {
+            if (chunk_remaining_ == 0)
+            {
+                chunk_phase_ = ChunkPhase::crlf;
+                chunk_crlf_remaining_ = 2;
+                return true;
+            }
+
+            const int available = stream->available();
+            if (available > 0)
+            {
+                std::uint8_t buffer[1024];
+                const std::uint32_t limit =
+                    std::min<std::uint32_t>(chunk_remaining_, static_cast<std::uint32_t>(available));
+                const int read = static_cast<int>(stream->readBytes(
+                    reinterpret_cast<char *>(buffer),
+                    static_cast<std::size_t>(std::min<std::uint32_t>(limit, sizeof(buffer)))));
+                if (read <= 0)
+                {
+                    fail("下载失败");
+                    return false;
+                }
+                if (received_ + static_cast<std::uint32_t>(read) > size_)
+                {
+                    fail("下载失败");
+                    return false;
+                }
+                if (Update.write(buffer, static_cast<std::size_t>(read)) != static_cast<std::size_t>(read))
+                {
+                    Serial.print("OTA write failed at ");
+                    Serial.print(received_);
+                    Serial.print(": ");
+                    Serial.print(Update.getError());
+                    Serial.print(' ');
+                    Serial.println(Update.errorString());
+                    fail("写入失败");
+                    return false;
+                }
+                if (mbedtls_sha256_update_ret(&hash_, buffer, static_cast<std::size_t>(read)) != 0)
+                {
+                    fail("校验失败");
+                    return false;
+                }
+                received_ += static_cast<std::uint32_t>(read);
+                chunk_remaining_ -= static_cast<std::uint32_t>(read);
+                last_data_ms_ = now_ms;
+
+                if (received_ == size_)
+                    return finish_download();
+
+                char message[32]{};
+                const std::uint32_t percent = received_ * 100u / size_;
+                std::snprintf(message, sizeof(message), "下载 %u%%", static_cast<unsigned>(percent));
+                set_status(message);
+
+                if (chunk_remaining_ == 0)
+                {
+                    chunk_phase_ = ChunkPhase::crlf;
+                    chunk_crlf_remaining_ = 2;
+                }
+                return true;
+            }
+        }
+        else
+        {
+            while (chunk_crlf_remaining_ > 0 && stream->available() > 0)
+            {
+                const int c = stream->read();
+                if (c < 0)
+                    break;
+                if (chunk_crlf_remaining_ == 2 && c != '\r')
+                {
+                    fail("下载失败");
+                    return false;
+                }
+                if (chunk_crlf_remaining_ == 1 && c != '\n')
+                {
+                    fail("下载失败");
+                    return false;
+                }
+                last_data_ms_ = now_ms;
+                --chunk_crlf_remaining_;
+            }
+            if (chunk_crlf_remaining_ == 0)
+            {
+                chunk_phase_ = ChunkPhase::size;
+                chunk_line_.clear();
+            }
         }
 
         if (now_ms - last_data_ms_ > 20000u)
