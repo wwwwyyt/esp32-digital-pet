@@ -80,12 +80,12 @@ pio device monitor
 
 当前固件只能从支持 OTA 的版本开始更新，因此第一次需要先通过 USB 烧录一次带 OTA 的固件。
 
-当前设备通过 **GitCode Pages** 读取静态 OTA 文件，不需要 GitCode Release，也不走 API 限流接口。需要在仓库菜单 `Pages` 中选择 main 分支、路径 `/`，启用 Pages。
+当前设备通过 **GitCode Release 的固定 tag `ota`** 读取 OTA 文件，不走 API 限流接口。需要在 GitCode 仓库中创建一个 tag 为 `ota` 的 Release，并上传 `manifest.json`、`manifest.sig`、`firmware.bin`。
 
 清单地址：
 
 ```text
-https://gitcode.host/wwwwyyt/esp32-digital-pet/ota/manifest.json
+https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/manifest.json
 ```
 
 清单包含版本、固件 URL、大小和 SHA-256；同目录下还有清单签名 `manifest.sig`。设备使用内置公钥验证签名，验证通过后才解析清单和下载固件。
@@ -103,7 +103,7 @@ pio run
 4. 生成指向 GitCode 原始文件的清单：
 
 ```bash
-python tools/make_manifest.py v0.1.4 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://gitcode.host/wwwwyyt/esp32-digital-pet/ota/firmware.bin
+python tools/make_manifest.py v0.1.4 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/firmware.bin
 ```
 
 5. 使用本机私钥签名：
@@ -121,10 +121,9 @@ GitHub Releases 和 `.github/workflows` 仍保留作为代码备份/历史发布
 设备端清单获取地址：
 
 ```text
-https://gitcode.host/wwwwyyt/esp32-digital-pet/ota/manifest.json
+https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/manifest.json
 ```
 
-Pages 首页为 `https://gitcode.host/wwwwyyt/esp32-digital-pet/`。
 
 也可以在仓库中直接查看/下载 `ota/manifest.json`、`ota/manifest.sig` 和 `ota/firmware.bin`。
 
