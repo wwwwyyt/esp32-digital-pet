@@ -8,7 +8,7 @@ namespace ota
 {
     inline constexpr const char *kFirmwareVersion = PET_FW_VERSION;
     inline constexpr const char *kManifestUrl =
-        "https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/manifest.json?ref=main";
+        "https://gitcode.host/wwwwyyt/esp32-digital-pet/ota/manifest.json";
     inline constexpr const char *kSignatureUrl =
-        "https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/manifest.sig?ref=main";
+        "https://gitcode.host/wwwwyyt/esp32-digital-pet/ota/manifest.sig";
 }
