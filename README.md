@@ -121,6 +121,8 @@ python tools/sign_manifest.py manifest.json "C:/Users/we/.config/esp32-digital-p
 
 当前阶段 TLS 尚未配置证书校验；签名验证用于保证清单来源和完整性。
 
+检查失败时界面会区分“网络失败”“清单无效”“签名无效”；串口会输出 `OTA fetch` 的 URL、HTTP 状态码和错误信息，便于定位网络或格式问题。
+
 ## 手机配网
 
 1. 在设备上按返回键进入菜单，选择“网络 → 手机配网”，设备启动热点并显示二维码。

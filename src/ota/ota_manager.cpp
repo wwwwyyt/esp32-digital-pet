@@ -112,20 +112,27 @@ namespace ota
         reset_http();
         client_.setInsecure();
         http_.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-        http_.setTimeout(15000);
+        http_.setTimeout(30000);
         if (!http_.begin(client_, url))
+        {
+            Serial.printf("OTA fetch begin failed: %s\n", url);
             return false;
+        }
         http_started_ = true;
 
         const int code = http_.GET();
         if (code != HTTP_CODE_OK)
         {
+            Serial.printf("OTA fetch failed: %s code=%d err=%s\n", url, code,
+                          http_.errorToString(code).c_str());
             reset_http();
             return false;
         }
 
         out = http_.getString();
         reset_http();
+        Serial.printf("OTA fetch ok: %s bytes=%u\n", url,
+                      static_cast<unsigned>(out.length()));
         return out.length() > 0;
     }
 
@@ -171,19 +178,20 @@ namespace ota
         String payload;
         if (!fetch_text(kManifestUrl, payload))
         {
-            fail("检查失败");
+            fail("网络失败");
             return false;
         }
 
         String signature;
         if (!fetch_text(kSignatureUrl, signature))
         {
-            fail("检查失败");
+            fail("网络失败");
             return false;
         }
 
         if (!verify_signature(payload, signature))
         {
+            Serial.println("OTA signature invalid");
             fail("签名无效");
             return false;
         }
@@ -192,14 +200,16 @@ namespace ota
         const DeserializationError error = deserializeJson(doc, payload);
         if (error)
         {
-            fail("检查失败");
+            Serial.printf("OTA manifest parse failed: %s\n", error.c_str());
+            fail("清单无效");
             return false;
         }
 
         if (!doc["version"].is<const char *>() || !doc["url"].is<const char *>() ||
             !doc["size"].is<std::uint32_t>() || !doc["sha256"].is<const char *>())
         {
-            fail("检查失败");
+            Serial.println("OTA manifest fields invalid");
+            fail("清单无效");
             return false;
         }
 
@@ -216,7 +226,8 @@ namespace ota
             std::strlen(url) >= sizeof(url_) ||
             std::strlen(sha) != 64)
         {
-            fail("检查失败");
+            Serial.println("OTA manifest values invalid");
+            fail("清单无效");
             return false;
         }
 
@@ -227,7 +238,8 @@ namespace ota
                              (*p >= 'A' && *p <= 'F');
             if (!hex)
             {
-                fail("检查失败");
+                Serial.println("OTA manifest sha256 invalid");
+                fail("清单无效");
                 return false;
             }
         }
