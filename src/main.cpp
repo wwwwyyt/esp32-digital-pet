@@ -239,7 +239,7 @@ void setup()
     console::begin();
     status_led.begin();
     buttons.begin();
-    tft_screen.init(1);
+    tft_screen.init(3);
 
     stage.begin(tft_screen.view_width(), tft_screen.view_height());
 
