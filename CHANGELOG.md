@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 - 2026-12-21
+
+- Version bump for OTA verification after v0.1.4 was installed via USB
+- No functional changes
+
 ## 0.1.4 - 2026-12-21
 
 - Fix GitCode OTA firmware downloads that use chunked transfer encoding

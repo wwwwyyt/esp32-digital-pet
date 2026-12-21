@@ -92,7 +92,7 @@ https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/manifest.jso
 
 GitCode 发布流程：
 
-1. 修改 `version.txt` 为版本号，例如 `0.1.4`。
+1. 修改 `version.txt` 为版本号，例如 `0.1.5`。
 2. 构建：
 
 ```bash
@@ -103,7 +103,7 @@ pio run
 4. 生成指向 GitCode 原始文件的清单：
 
 ```bash
-python tools/make_manifest.py v0.1.4 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/firmware.bin
+python tools/make_manifest.py v0.1.5 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/firmware.bin
 ```
 
 5. 使用本机私钥签名：
