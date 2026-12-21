@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 - 2026-12-21
+
+- Shorten the update-available label to "新版本" to fit the version number
+
 ## 0.1.5 - 2026-12-21
 
 - Version bump for OTA verification after v0.1.4 was installed via USB

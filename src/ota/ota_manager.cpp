@@ -252,7 +252,7 @@ namespace ota
         has_update_ = true;
 
         char message[64]{};
-        std::snprintf(message, sizeof(message), "发现新版本 %s", version_);
+        std::snprintf(message, sizeof(message), "新版本 %s", version_);
         set_status(message);
         return true;
     }

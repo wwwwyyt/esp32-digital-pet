@@ -1,6 +1,6 @@
 {
-  "version": "0.1.5",
+  "version": "0.1.6",
   "url": "https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/firmware.bin",
-  "size": 1123648,
-  "sha256": "91741d1eb4d9a2280f8f0798f33dd149063af468e9ce8c0bb39332e21c0e486e"
+  "size": 1123632,
+  "sha256": "8ae0335e8dce1922903dd73b811c8eecb2a3c7d42e7c0dc79bf57ae818e57c76"
 }
