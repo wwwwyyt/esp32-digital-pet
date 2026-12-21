@@ -1,4 +1,38 @@
 #!/usr/bin/env python3
+'''
+构建、生成清单并签名
+结果物默认位于 ota 目录下，用于上传至 gitcode 仓库的 tag 为 ota 的发行版
+
+使用案例：
+
+1. 一键构建、生成清单并签名
+python tools/release_ota.py --version 0.1.7
+
+2. 指定私钥路径
+python tools/release_ota.py --version 0.1.7 --key "D:\path\ota-signing-key.pem"
+
+3. 修改输出目录
+python tools/release_ota.py --version 0.1.7 --out build\ota-next
+
+4. 修改清单中的 url
+python tools/release_ota.py --version 0.1.7 --url "https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/firmware.bin"
+
+为了保持发布过程可控，脚本不会自动：
+
+- 修改 CHANGELOG.md
+- 提交或推送 Git
+- 上传 GitCode Release 资产
+
+所以完整发布流程仍是：
+
+1. 修改 CHANGELOG.md
+
+2. python tools/release_ota.py --version <x.y.z>
+
+3. git commit / git push origin main / git push gitcode main
+
+4. 把 ota/firmware.bin、ota/manifest.json、ota/manifest.sig 上传到 GitCode 的 ota Release
+'''
 import base64
 import hashlib
 import os
