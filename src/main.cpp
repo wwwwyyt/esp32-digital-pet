@@ -21,6 +21,7 @@
 #include "led.h"
 #include "net/provisioner.h"
 #include "net/wifi_manager.h"
+#include "ota/ota_manager.h"
 #include "power/sleep_policy.h"
 #include "screen/tft_screen.h"
 #include "ui/ui.h"
@@ -40,6 +41,7 @@ namespace
     net::Provisioner provisioner;
     timekeeper::Clock time_clock;
     power::SleepSettings sleep_settings;
+    ota::Manager ota_manager;
     constexpr std::uint8_t kPetCount = 3;
     entity::Fish pets[kPetCount];
     std::uint8_t active_pet = 0;
@@ -191,6 +193,19 @@ namespace
             return power::sleep_policy_label(static_cast<power::SleepPolicy>(index));
         }
 
+        const char *ota_status() const override { return ota_manager.status(); }
+        bool ota_busy() const override { return ota_manager.busy(); }
+        void ota_check() override
+        {
+            ota_manager.check();
+            last_activity_ms = hal::now_ms();
+        }
+        void ota_start() override
+        {
+            ota_manager.start();
+            last_activity_ms = hal::now_ms();
+        }
+
         void inject(input::Key key) override { buttons.inject(key); }
         ui::Snapshot snapshot() const override { return ui_app.snapshot(); }
     } pet_host;
@@ -257,6 +272,7 @@ void setup()
     wifi.begin();
     time_clock.begin();
     sleep_settings.begin();
+    ota_manager.begin();
     provisioner.begin(wifi, pet_host);
     last_activity_ms = hal::now_ms();
 
@@ -295,6 +311,7 @@ void loop()
     wifi.update(now);
     time_clock.update(wifi.link() == net::Link::online);
     provisioner.update(now);
+    ota_manager.update(now);
 
     if (ui_app.visible())
     {
@@ -325,8 +342,8 @@ void loop()
     const bool any_pressed = buttons.pressed_at(0) || buttons.pressed_at(1) ||
                              buttons.pressed_at(2) || buttons.pressed_at(3);
     const std::uint32_t sleep_ms = sleep_settings.timeout_ms();
-    if (sleep_ms > 0 && !provisioner.active() && !wifi.scanning() && !buttons.pending() &&
-        !any_pressed && now - last_activity_ms >= sleep_ms)
+    if (sleep_ms > 0 && !ota_manager.busy() && !provisioner.active() && !wifi.scanning() &&
+        !buttons.pending() && !any_pressed && now - last_activity_ms >= sleep_ms)
     {
         enter_deep_sleep();
     }

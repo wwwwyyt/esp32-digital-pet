@@ -72,6 +72,11 @@ namespace ui
         virtual void set_sleep_policy(std::uint8_t policy) = 0;
         virtual std::uint8_t sleep_policy_count() const = 0;
         virtual const char *sleep_policy_label(std::uint8_t index) const = 0;
+
+        virtual const char *ota_status() const = 0;
+        virtual bool ota_busy() const = 0;
+        virtual void ota_check() = 0;
+        virtual void ota_start() = 0;
     };
 
     class Ui
@@ -97,6 +102,7 @@ namespace ui
             clock,
             manual,
             sleep,
+            update,
         };
 
         enum class Notice : std::uint8_t

@@ -119,6 +119,11 @@ namespace
             return power::sleep_policy_label(static_cast<power::SleepPolicy>(index));
         }
 
+        const char *ota_status() const override { return ota_status_; }
+        bool ota_busy() const override { return ota_busy_; }
+        void ota_check() override { ++ota_checks; }
+        void ota_start() override { ++ota_starts; }
+
         int selected = -1;
         int scans = 0;
         int connects = -1;
@@ -134,6 +139,10 @@ namespace
         char clock_zone[12]{"UTC+8"};
         int manual_sets = 0;
         std::uint8_t sleep_policy_ = 1;
+        char ota_status_[32]{"当前 0.1.0"};
+        bool ota_busy_ = false;
+        int ota_checks = 0;
+        int ota_starts = 0;
         timekeeper::DateTime manual_now = []()
         {
             timekeeper::DateTime value;
@@ -243,7 +252,7 @@ int main(int argc, char **argv)
     {
         const ui::Snapshot snap = screen.snapshot();
         expect(std::strcmp(snap.screen, "menu") == 0, "快照应标记菜单");
-        expect(snap.count == 4 && std::strcmp(snap.items[0], "宠物") == 0 && std::strcmp(snap.items[2], "时间") == 0 && std::strcmp(snap.items[3], "休眠") == 0, "菜单快照内容");
+        expect(snap.count == 5 && std::strcmp(snap.items[0], "宠物") == 0 && std::strcmp(snap.items[2], "时间") == 0 && std::strcmp(snap.items[3], "休眠") == 0 && std::strcmp(snap.items[4], "更新") == 0, "菜单快照内容");
     }
     capture(screen, out, "ui_menu", frame);
 
@@ -367,7 +376,9 @@ int main(int argc, char **argv)
 
     screen.handle(input::Key::back);
     expect(std::strcmp(screen.snapshot().screen, "menu") == 0, "时间页返回菜单");
-    screen.handle(input::Key::backward);
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::forward);
     screen.handle(input::Key::confirm);
     expect(screen.visible(), "休眠页面可见");
     {
@@ -382,6 +393,40 @@ int main(int argc, char **argv)
     screen.handle(input::Key::confirm);
     expect(host.sleep_policy_ == 2, "休眠策略可选择");
     expect(std::strcmp(screen.snapshot().screen, "menu") == 0, "保存休眠策略后返回菜单");
+
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::confirm);
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.screen, "update") == 0, "快照应标记更新页");
+        expect(std::strcmp(snap.title, "更新") == 0, "更新页标题");
+        expect(std::strcmp(snap.status, "当前 0.1.0") == 0, "更新页显示当前版本");
+        expect(snap.count == 2 && std::strcmp(snap.items[0], "检查更新") == 0 && std::strcmp(snap.items[1], "开始更新") == 0, "更新页操作");
+    }
+    capture(screen, out, "ui_update", frame);
+
+    screen.handle(input::Key::confirm);
+    expect(host.ota_checks == 1, "检查更新操作");
+    screen.handle(input::Key::forward);
+    screen.handle(input::Key::confirm);
+    expect(host.ota_starts == 1, "开始更新操作");
+
+    host.ota_busy_ = true;
+    std::strncpy(host.ota_status_, "下载 50%", sizeof(host.ota_status_) - 1);
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.title, "保持供电") == 0, "更新中提醒保持供电");
+        expect(std::strcmp(snap.status, "下载 50%") == 0, "更新中显示进度");
+    }
+    screen.handle(input::Key::back);
+    expect(screen.visible(), "更新中忽略按键");
+
+    host.ota_busy_ = false;
+    screen.handle(input::Key::back);
+    expect(std::strcmp(screen.snapshot().screen, "menu") == 0, "更新页返回菜单");
     screen.handle(input::Key::back);
     expect(!screen.visible(), "菜单返回宠物");
 

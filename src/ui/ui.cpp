@@ -149,6 +149,9 @@ namespace ui
         if (host_ == nullptr || key == input::Key::none)
             return;
 
+        if (screen_ == Screen::update && host_->ota_busy())
+            return;
+
         if (screen_ == Screen::hidden)
         {
             if (key == input::Key::back)
@@ -292,6 +295,10 @@ namespace ui
         case Screen::sleep:
             out.screen = "sleep";
             break;
+        case Screen::update:
+            out.screen = "update";
+            out.status = host_->ota_status();
+            break;
         default:
             break;
         }
@@ -339,6 +346,11 @@ namespace ui
         {
             draw_right(frame, width, height, width - kTextX, 0,
                        host_->clock_timezone_label(), kMuted);
+        }
+        else if (screen_ == Screen::update)
+        {
+            draw_fit(frame, width, height, kTextX, kNavHeight + 4, width - kTextX * 2,
+                     host_->ota_status(), kText);
         }
 
         int top = body_top(height);
@@ -505,6 +517,7 @@ namespace ui
             open(Screen::clock);
             break;
         case Screen::sleep:
+        case Screen::update:
             open(Screen::menu);
             break;
         default:
@@ -531,12 +544,16 @@ namespace ui
             {
                 open(Screen::clock);
             }
-            else
+            else if (item_ == 3)
             {
                 open(Screen::sleep);
                 const std::uint8_t current = host_->sleep_policy();
                 if (current < host_->sleep_policy_count())
                     item_ = current;
+            }
+            else
+            {
+                open(Screen::update);
             }
             return;
         }
@@ -617,6 +634,15 @@ namespace ui
             return;
         }
 
+        if (screen_ == Screen::update)
+        {
+            if (item_ == 0)
+                host_->ota_check();
+            else
+                host_->ota_start();
+            return;
+        }
+
         if (screen_ == Screen::networks && item_count() > 0)
         {
             const Result result = host_->connect_network(item_);
@@ -671,7 +697,7 @@ namespace ui
         switch (screen_)
         {
         case Screen::menu:
-            return 4;
+            return 5;
         case Screen::pets:
             return host_->pet_count();
         case Screen::network:
@@ -684,6 +710,8 @@ namespace ui
             return 5;
         case Screen::sleep:
             return host_->sleep_policy_count();
+        case Screen::update:
+            return 2;
         default:
             return 0;
         }
@@ -703,7 +731,9 @@ namespace ui
                 return "网络";
             if (index == 2)
                 return "时间";
-            return "休眠";
+            if (index == 3)
+                return "休眠";
+            return "更新";
         case Screen::pets:
             return host_->pet_name(index);
         case Screen::network:
@@ -724,6 +754,8 @@ namespace ui
             return "手动校时";
         case Screen::sleep:
             return host_->sleep_policy_label(index);
+        case Screen::update:
+            return index == 0 ? "检查更新" : "开始更新";
         case Screen::manual:
         {
             if (index >= 5)
@@ -768,6 +800,8 @@ namespace ui
             return "手动校时";
         case Screen::sleep:
             return "休眠";
+        case Screen::update:
+            return host_->ota_busy() ? "保持供电" : "更新";
         default:
             return "";
         }
@@ -793,7 +827,11 @@ namespace ui
     int Ui::body_top(int height) const noexcept
     {
         (void)height;
-        return screen_ == Screen::network ? 58 : kNavHeight + kBodyGap;
+        if (screen_ == Screen::network)
+            return 58;
+        if (screen_ == Screen::update)
+            return kNavHeight + 4 + 16;
+        return kNavHeight + kBodyGap;
     }
 
     int Ui::visible_rows(int height) const noexcept

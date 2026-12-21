@@ -1,0 +1,60 @@
+#pragma once
+
+#include <cstdint>
+
+#include <Arduino.h>
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
+#include <mbedtls/sha256.h>
+
+namespace ota
+{
+    class Manager
+    {
+    public:
+        void begin() noexcept;
+        void check() noexcept;
+        void start() noexcept;
+        void update(std::uint32_t now_ms) noexcept;
+
+        [[nodiscard]] bool busy() const noexcept
+        {
+            return state_ == State::downloading;
+        }
+        [[nodiscard]] const char *status() const noexcept { return status_; }
+
+    private:
+        enum class State : std::uint8_t
+        {
+            idle,
+            available,
+            downloading,
+            failed,
+            up_to_date,
+        };
+
+        State state_ = State::idle;
+        bool has_update_ = false;
+        bool http_started_ = false;
+        char status_[64]{};
+        char version_[24]{};
+        char url_[256]{};
+        char sha256_[65]{};
+        std::uint32_t size_ = 0;
+        std::uint32_t received_ = 0;
+        std::uint32_t last_data_ms_ = 0;
+        WiFiClientSecure client_;
+        HTTPClient http_;
+        mbedtls_sha256_context hash_{};
+        bool hash_started_ = false;
+
+        void reset_http() noexcept;
+        void fail(const char *message) noexcept;
+        void set_status(const char *message) noexcept;
+        bool wifi_online() const noexcept;
+        bool fetch_manifest() noexcept;
+        bool start_download() noexcept;
+        bool finish_download() noexcept;
+        bool download_chunk(std::uint32_t now_ms) noexcept;
+    };
+}
