@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstdint>
 
 #include <Arduino.h>
@@ -19,14 +20,16 @@ namespace ota
 
         [[nodiscard]] bool busy() const noexcept
         {
-            return state_ == State::downloading;
+            return state_ == State::checking || state_ == State::downloading;
         }
+        [[nodiscard]] bool checking() const noexcept { return state_ == State::checking; }
         [[nodiscard]] const char *status() const noexcept { return status_; }
 
     private:
         enum class State : std::uint8_t
         {
             idle,
+            checking,
             available,
             downloading,
             failed,
@@ -36,6 +39,11 @@ namespace ota
         State state_ = State::idle;
         bool has_update_ = false;
         bool http_started_ = false;
+        std::atomic<bool> check_done_{false};
+        bool check_ok_ = false;
+        String check_manifest_;
+        String check_signature_;
+        std::uint32_t checking_started_ms_ = 0;
         char status_[64]{};
         char version_[24]{};
         char url_[256]{};
@@ -52,7 +60,8 @@ namespace ota
         void fail(const char *message) noexcept;
         void set_status(const char *message) noexcept;
         bool wifi_online() const noexcept;
-        bool fetch_manifest() noexcept;
+        static void check_entry(void *arg);
+        bool process_manifest(const String &payload, const String &signature) noexcept;
         bool fetch_text(const char *url, String &out) noexcept;
         bool verify_signature(const String &payload, const String &signature) noexcept;
         bool start_download() noexcept;

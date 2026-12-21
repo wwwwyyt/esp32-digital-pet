@@ -73,7 +73,7 @@ pio device monitor
 ## OTA 更新
 
 1. 设备先连接 WiFi。
-2. 进入菜单“更新”，选择“检查更新”。
+2. 进入菜单“更新”，选择“检查更新”；检查期间状态栏显示“检查中.”、“检查中..”、“检查中...”轮换动画。
 3. 发现新版本后选择“开始更新”。
 4. 更新期间标题变为“保持供电”，设备不会进入深睡，并显示下载进度。
 5. 下载完成后校验 SHA-256 并写入备用 OTA 分区，成功后自动重启。
@@ -92,7 +92,7 @@ https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/manifest.
 
 GitCode 发布流程：
 
-1. 修改 `version.txt` 为版本号，例如 `0.1.2`。
+1. 修改 `version.txt` 为版本号，例如 `0.1.3`。
 2. 构建：
 
 ```bash
@@ -103,7 +103,7 @@ pio run
 4. 生成指向 GitCode 原始文件的清单：
 
 ```bash
-python tools/make_manifest.py v0.1.2 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/firmware.bin?ref=main
+python tools/make_manifest.py v0.1.3 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/firmware.bin?ref=main
 ```
 
 5. 使用本机私钥签名：

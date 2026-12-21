@@ -801,6 +801,8 @@ namespace ui
         case Screen::sleep:
             return "休眠";
         case Screen::update:
+            if (host_->ota_checking())
+                return "更新";
             return host_->ota_busy() ? "保持供电" : "更新";
         default:
             return "";

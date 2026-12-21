@@ -75,6 +75,7 @@ namespace ui
 
         virtual const char *ota_status() const = 0;
         virtual bool ota_busy() const = 0;
+        virtual bool ota_checking() const = 0;
         virtual void ota_check() = 0;
         virtual void ota_start() = 0;
     };

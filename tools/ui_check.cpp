@@ -121,6 +121,7 @@ namespace
 
         const char *ota_status() const override { return ota_status_; }
         bool ota_busy() const override { return ota_busy_; }
+        bool ota_checking() const override { return ota_checking_; }
         void ota_check() override { ++ota_checks; }
         void ota_start() override { ++ota_starts; }
 
@@ -141,6 +142,7 @@ namespace
         std::uint8_t sleep_policy_ = 1;
         char ota_status_[32]{"当前 0.1.0"};
         bool ota_busy_ = false;
+        bool ota_checking_ = false;
         int ota_checks = 0;
         int ota_starts = 0;
         timekeeper::DateTime manual_now = []()
@@ -415,6 +417,14 @@ int main(int argc, char **argv)
     expect(host.ota_starts == 1, "开始更新操作");
 
     host.ota_busy_ = true;
+    host.ota_checking_ = true;
+    std::strncpy(host.ota_status_, "检查中...", sizeof(host.ota_status_) - 1);
+    {
+        const ui::Snapshot snap = screen.snapshot();
+        expect(std::strcmp(snap.title, "更新") == 0, "检查中标题不显示保持供电");
+        expect(std::strcmp(snap.status, "检查中...") == 0, "检查中显示省略号");
+    }
+    host.ota_checking_ = false;
     std::strncpy(host.ota_status_, "下载 50%", sizeof(host.ota_status_) - 1);
     {
         const ui::Snapshot snap = screen.snapshot();

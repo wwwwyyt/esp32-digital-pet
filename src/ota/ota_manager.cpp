@@ -7,6 +7,8 @@
 #include <ArduinoJson.h>
 #include <Update.h>
 #include <WiFi.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include <mbedtls/base64.h>
 #include <mbedtls/md.h>
 #include <mbedtls/pk.h>
@@ -173,22 +175,8 @@ namespace ota
         return verify == 0;
     }
 
-    bool Manager::fetch_manifest() noexcept
+    bool Manager::process_manifest(const String &payload, const String &signature) noexcept
     {
-        String payload;
-        if (!fetch_text(kManifestUrl, payload))
-        {
-            fail("网络失败");
-            return false;
-        }
-
-        String signature;
-        if (!fetch_text(kSignatureUrl, signature))
-        {
-            fail("网络失败");
-            return false;
-        }
-
         if (!verify_signature(payload, signature))
         {
             Serial.println("OTA signature invalid");
@@ -268,9 +256,21 @@ namespace ota
         return true;
     }
 
+    void Manager::check_entry(void *arg)
+    {
+        Manager *self = static_cast<Manager *>(arg);
+        self->check_manifest_.clear();
+        self->check_signature_.clear();
+        const bool ok = self->fetch_text(kManifestUrl, self->check_manifest_) &&
+                        self->fetch_text(kSignatureUrl, self->check_signature_);
+        self->check_ok_ = ok;
+        self->check_done_.store(true);
+        vTaskDelete(nullptr);
+    }
+
     void Manager::check() noexcept
     {
-        if (state_ == State::downloading)
+        if (state_ == State::downloading || state_ == State::checking)
             return;
         has_update_ = false;
         if (!wifi_online())
@@ -278,7 +278,18 @@ namespace ota
             fail("等待 WiFi");
             return;
         }
-        fetch_manifest();
+
+        check_done_.store(false);
+        check_ok_ = false;
+        check_manifest_.clear();
+        check_signature_.clear();
+        checking_started_ms_ = millis();
+        state_ = State::checking;
+        set_status("检查中");
+        if (xTaskCreate(check_entry, "ota-check", 12288, this, 1, nullptr) != pdPASS)
+        {
+            fail("检查失败");
+        }
     }
 
     bool Manager::start_download() noexcept
@@ -441,6 +452,34 @@ namespace ota
 
     void Manager::update(std::uint32_t now_ms) noexcept
     {
+        if (state_ == State::checking)
+        {
+            if (!check_done_.load())
+            {
+                static const char *const dots[] = {"", ".", "..", "..."};
+                const std::uint32_t index =
+                    ((now_ms - checking_started_ms_) / 400u) % 4u;
+                char message[24]{};
+                std::snprintf(message, sizeof(message), "检查中%s", dots[index]);
+                set_status(message);
+                return;
+            }
+
+            const bool ok = check_ok_;
+            String payload = check_manifest_;
+            String signature = check_signature_;
+            check_manifest_.clear();
+            check_signature_.clear();
+            state_ = State::idle;
+            if (!ok)
+            {
+                fail("网络失败");
+                return;
+            }
+            process_manifest(payload, signature);
+            return;
+        }
+
         if (state_ != State::downloading)
             return;
         download_chunk(now_ms);

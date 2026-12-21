@@ -49,6 +49,7 @@ namespace
     power::SleepSettings sleep_settings;
     ota::Manager ota_manager;
     ota::Health ota_health;
+    bool ota_was_checking = false;
     constexpr std::uint8_t kPetCount = 3;
     entity::Fish pets[kPetCount];
     std::uint8_t active_pet = 0;
@@ -202,6 +203,7 @@ namespace
 
         const char *ota_status() const override { return ota_manager.status(); }
         bool ota_busy() const override { return ota_manager.busy(); }
+        bool ota_checking() const override { return ota_manager.checking(); }
         void ota_check() override
         {
             if (ota_health.pending())
@@ -324,6 +326,10 @@ void loop()
     time_clock.update(wifi.link() == net::Link::online);
     provisioner.update(now);
     ota_manager.update(now);
+    const bool ota_checking_now = ota_manager.checking();
+    if (ota_was_checking && !ota_checking_now)
+        last_activity_ms = now;
+    ota_was_checking = ota_checking_now;
     ota_health.update(now);
 
     if (ui_app.visible())
