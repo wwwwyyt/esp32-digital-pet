@@ -83,7 +83,7 @@ pio device monitor
 当前设备从 GitCode 的 `main` 分支读取清单：
 
 ```text
-https://raw.gitcode.com/wwwwyyt/esp32-digital-pet/raw/main/ota/manifest.json
+https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/manifest.json?ref=main
 ```
 
 清单包含版本、固件 URL、大小和 SHA-256；同目录下还有清单签名 `manifest.sig`。设备使用内置公钥验证签名，验证通过后才解析清单和下载固件。
@@ -101,7 +101,7 @@ pio run
 4. 生成指向 GitCode 原始文件的清单：
 
 ```bash
-python tools/make_manifest.py v0.1.2 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://raw.gitcode.com/wwwwyyt/esp32-digital-pet/raw/main/ota/firmware.bin
+python tools/make_manifest.py v0.1.2 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://api.gitcode.com/api/v5/repos/wwwwyyt/esp32-digital-pet/raw/ota/firmware.bin?ref=main
 ```
 
 5. 使用本机私钥签名：

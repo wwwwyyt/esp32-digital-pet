@@ -26,7 +26,7 @@ def main() -> int:
         "size": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
     }
-    output.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    output.write_bytes((json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     print(json.dumps(manifest, ensure_ascii=False))
     return 0
 

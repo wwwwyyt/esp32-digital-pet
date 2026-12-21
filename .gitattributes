@@ -1,0 +1,3 @@
+ota/manifest.json -text
+ota/manifest.sig -text
+ota/firmware.bin binary
