@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7 - 2026-12-24
+
+- Persist the vertical mirror setting in NVS across power cycles
+- Add `TftScreen::set_view_position(x, y)` for moving the 128x128 viewport
+- Add viewport position clamping tests
+
 ## 0.1.6 - 2026-12-21
 
 - Shorten the update-available label to "新版本" to fit the version number

@@ -1,4 +1,5 @@
 #include "tft_screen.h"
+#include "screen/viewport.h"
 #include <Arduino.h>
 #include <TFT_eSPI.h>
 #include <cassert>
@@ -11,8 +12,8 @@ namespace screen
         TFT_eSPI tft;
         std::int16_t status_w = 0;
         std::int16_t status_h = 0;
-        std::int16_t view_x = 0;
-        std::int16_t view_y = 0;
+        std::int16_t view_left = 0;
+        std::int16_t view_top = 0;
         std::int16_t view_w = 0;
         std::int16_t view_h = 0;
     }
@@ -29,8 +30,10 @@ namespace screen
         status_w = tft.width();
         status_h = tft.height();
         view_w = view_h = status_w < status_h ? status_w : status_h;
-        view_x = static_cast<std::int16_t>((status_w - view_w) / 2);
-        view_y = static_cast<std::int16_t>((status_h - view_h) / 2);
+        const screen::ViewPosition position =
+            screen::centered_view_position(status_w, status_h, view_w, view_h);
+        view_left = position.x;
+        view_top = position.y;
         tft.setSwapBytes(true);
         tft.fillScreen(TFT_BLACK);
     }
@@ -40,7 +43,22 @@ namespace screen
     {
         assert(rgb565 != nullptr);
         assert(y >= 0 && h > 0 && y + h <= view_h);
-        tft.pushImage(view_x, view_y + y, view_w, h, rgb565);
+        tft.pushImage(view_left, view_top + y, view_w, h, rgb565);
+    }
+
+    void TftScreen::set_view_position(std::int16_t x, std::int16_t y) noexcept
+    {
+        if (status_w <= 0 || status_h <= 0 || view_w <= 0 || view_h <= 0)
+            return;
+
+        const screen::ViewPosition position =
+            screen::clamped_view_position(x, y, status_w, status_h, view_w, view_h);
+        if (position.x == view_left && position.y == view_top)
+            return;
+
+        view_left = position.x;
+        view_top = position.y;
+        tft.fillScreen(TFT_BLACK);
     }
 
     void TftScreen::sleep() noexcept
@@ -74,5 +92,15 @@ namespace screen
     std::int16_t TftScreen::view_height() const noexcept
     {
         return view_h;
+    }
+
+    std::int16_t TftScreen::view_x() const noexcept
+    {
+        return view_left;
+    }
+
+    std::int16_t TftScreen::view_y() const noexcept
+    {
+        return view_top;
     }
 }

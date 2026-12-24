@@ -224,7 +224,27 @@ namespace
     } pet_host;
 
     constexpr int kBandRows = 16;
+    constexpr std::int16_t kViewPositionX = -1;
+    constexpr std::int16_t kViewPositionY = -1;
     bool mirror_vertical = false;
+
+    void load_mirror() noexcept
+    {
+        Preferences prefs;
+        if (!prefs.begin("display", true))
+            return;
+        mirror_vertical = prefs.getBool("mirror", false);
+        prefs.end();
+    }
+
+    void save_mirror() noexcept
+    {
+        Preferences prefs;
+        if (!prefs.begin("display", false))
+            return;
+        prefs.putBool("mirror", mirror_vertical);
+        prefs.end();
+    }
 
     void flip_vertical(std::uint16_t *frame, int width, int height) noexcept
     {
@@ -269,6 +289,8 @@ void setup()
     status_led.begin();
     buttons.begin();
     tft_screen.init(3);
+    if (kViewPositionX >= 0 && kViewPositionY >= 0)
+        tft_screen.set_view_position(kViewPositionX, kViewPositionY);
 
     stage.begin(tft_screen.view_width(), tft_screen.view_height());
 
@@ -276,6 +298,7 @@ void setup()
     configure_pet(pets[1], gfx::images::kShrimp, 0xFD20, 0.60f);
     configure_pet(pets[2], gfx::images::kSacabam, 0xFFFF, 1.0f);
     load_active_pet();
+    load_mirror();
     stage.activate(&pets[active_pet]);
 
     overlay.set_position(4, stage.height() - 20);
@@ -317,6 +340,7 @@ void loop()
         if (key == input::Key::confirm_long)
         {
             mirror_vertical = !mirror_vertical;
+            save_mirror();
             continue;
         }
         ui_app.handle(key);

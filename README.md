@@ -7,7 +7,7 @@
 ## 硬件
 
 - ESP32-C3 Super Mini
-- ST7735 1.8 寸 TFT，128×160，横屏使用（160×128）；显示视口为中央 128×128 正方形，左右各 16px 黑边
+- ST7735 1.8 寸 TFT，128×160，横屏使用（160×128）；显示视口为 128×128 正方形，默认居中，可通过接口调整位置
 - 屏幕接线：MOSI 7、SCLK 6、CS 10、DC 5、RST 3、BLK 1（背光控制必须接 GPIO1，不能悬空；低电平关闭背光）
 - 板载 LED：GPIO8，低电平点亮
 - 4 键模块：K1 确定、K2 前进、K3 后退、K4 返回，分别接 GPIO0、GPIO2、GPIO4、GPIO20；另一端接 GND，空闲高电平、按下低电平，程序使用内部上拉
@@ -31,7 +31,7 @@ pio device monitor
 - 动作结束与空闲运动无缝衔接
 - 空闲游动：屏幕内随机选点、分段移动、自动朝向
 - HUD：UTF-8 文本、16px 字库、对齐与整数倍缩放
-- 方形视口：160×128 横屏内居中 128×128 显示区，其余为黑边
+- 方形视口：160×128 横屏内 128×128 显示区，默认居中，支持调整可视区域位置
 - 联网时钟：SNTP 自动校时，宠物界面显示 32px 时间（16px 字库 2 倍）与 16px 日期/星期
 - 时间配置：菜单中可切换自动校时、时区（UTC-12 到 UTC+14）与手动校时
 - 4 键菜单界面：导航栏 + 列表，支持滚动与选中高亮
@@ -41,7 +41,7 @@ pio device monitor
 - WiFi：扫描、连接、断开、状态显示，凭据保存到 NVS
 - 低功耗：休眠时间可选 15 秒、30 秒、1 分钟、5 分钟或常亮；仅 K1（GPIO0）可唤醒
 - 板载 LED 闪烁
-- OTA：菜单手动检查 GitHub Release 清单，验证 ECDSA P-256 签名和 SHA-256 后写入备用分区
+- OTA：菜单手动检查 GitCode Release 清单，验证 ECDSA P-256 签名和 SHA-256 后写入备用分区
 - 启动健康确认：OTA 后首次启动观察 20 秒，失败则回滚
 
 当前示例行为：空闲 5 秒后原地旋转两圈，随后继续空闲游动。
@@ -50,7 +50,26 @@ pio device monitor
 
 确定键打开/进入，返回键返回上一级；前进/后退移动选择。宠物画面用前进/后退键切换宠物，返回键进入菜单，确定键不执行操作。
 
-长按确定键 800ms 可切换屏幕上下镜像；网页面板长按“确定”等效。镜像状态只在本次运行有效，重启恢复。
+长按确定键 800ms 可切换屏幕上下镜像；网页面板长按“确定”等效。镜像状态保存在 NVS，断电重启后保留。
+
+## 显示视口接口
+
+`TftScreen` 提供 `set_view_position(x, y)`，用于把 128×128 可视区域移动到屏幕上的指定位置。坐标是视口左上角相对于物理屏幕左上角的像素位置；越界值会被限制在屏幕范围内，移动后会清除屏幕。
+
+可在 `src/main.cpp` 中修改两个配置常量（默认 `-1` 表示居中）：
+
+```cpp
+constexpr std::int16_t kViewPositionX = 0;
+constexpr std::int16_t kViewPositionY = 0;
+```
+
+也可以在 `tft_screen.init(...)` 之后直接调用：
+
+```cpp
+tft_screen.set_view_position(0, 0);
+```
+
+当前 160×128 横屏下，X 有效范围是 `0..32`，Y 有效范围是 `0`；默认居中位置是 `(16, 0)`。`view_x()`、`view_y()` 可查询当前视口位置。
 
 菜单“时间”页中：确定切换自动校时，移动到“时区”后按确定按小时循环切换；时区保存在 NVS。
 
@@ -92,7 +111,7 @@ https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/manifest.jso
 
 GitCode 发布流程：
 
-1. 修改 `version.txt` 为版本号，例如 `0.1.6`。
+1. 修改 `version.txt` 为版本号，例如 `0.1.7`。
 2. 构建：
 
 ```bash
@@ -103,7 +122,7 @@ pio run
 4. 生成指向 GitCode 原始文件的清单：
 
 ```bash
-python tools/make_manifest.py v0.1.6 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/firmware.bin
+python tools/make_manifest.py v0.1.7 wwwwyyt/esp32-digital-pet ota/firmware.bin ota/manifest.json https://gitcode.com/wwwwyyt/esp32-digital-pet/releases/download/ota/firmware.bin
 ```
 
 5. 使用本机私钥签名：
@@ -119,7 +138,7 @@ python tools/sign_manifest.py ota/manifest.json "C:/Users/we/.config/esp32-digit
 也可以使用自动脚本完成构建、清单生成、签名和验签：
 
 ```bash
-python tools/release_ota.py --version 0.1.6
+python tools/release_ota.py --version 0.1.7
 ```
 
 脚本会：
